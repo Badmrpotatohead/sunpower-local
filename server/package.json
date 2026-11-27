@@ -1,0 +1,34 @@
+{
+  "name": "sunpower-local-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-only monitor for a SunPower PVS6 gateway: polls the gateway, stores readings in SQLite, serves a dashboard on your home network.",
+  "main": "run.js",
+  "scripts": {
+    "start": "node run.js",
+    "server": "node server.js",
+    "poll": "node poller.js",
+    "poll-once": "node poller.js --once",
+    "diagnose-legacy": "node tools/diagnose-legacy.js",
+    "test": "node --test test/*.test.js",
+    "mock-gateway": "node tools/mock-gateway.js",
+    "demo": "node tools/demo.js"
+  },
+  "keywords": [
+    "solar",
+    "sunpower",
+    "pvs6",
+    "monitoring",
+    "local"
+  ],
+  "author": "Sivants LLC",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "dotenv": "^17.4.2",
+    "express": "^4.21.2"
+  }
+}

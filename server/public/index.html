@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#CFE9F4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sunpath" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Sunpath — Solar Monitoring</title>
+
+  <!-- Nunito (Google Fonts) — design token typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Design tokens (README Design Tokens) ────────────────────────────── */
+    :root {
+      --sol: #F5A623;          /* solar accent / brand */
+      --sol-disc: #FFD94D;     /* sun illustration fill */
+      --sol-core: #FFC93D;
+      --grd: #4BA3C7;          /* grid accent / "used" */
+      --hom: #2E9E8F;          /* home / teal / live dot */
+      --txt: #1e3a4a;          /* text primary */
+      --mut: #8A97A0;          /* text muted */
+      --mut2: #8AA0AB;
+      --mut3: #9AA7AE;
+      --mut4: #5A6B74;
+      --hair: #EEF1F3;
+      --track: #ECECEC;
+      --border: #E6EAED;
+      --inset: #F6F8FA;
+      --inset2: #F1F3F5;
+      --card: #FFFFFF;
+      --nav-inactive: #9DAAB2;
+      --app-bg: linear-gradient(170deg, #CFE9F4 0%, #E6F1EC 48%, #F4F0E7 100%);
+      --font: 'Nunito', system-ui, sans-serif;
+      --card-radius: 20px;
+      --card-shadow: 0 4px 16px rgba(40,80,110,0.06);
+      --pill-shadow: 0 2px 8px rgba(40,80,110,0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: var(--font); color: var(--txt); }
+
+    /* ── Mobile stage + phone frame ──────────────────────────────────────── */
+    .stage {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 28%, #242a31, #121519 75%); overflow: hidden;
+    }
+    .phone {
+      width: 393px; height: 852px; border-radius: 48px; overflow: hidden; position: relative;
+      display: flex; flex-direction: column; transform-origin: center;
+      background-color: #E6F1EC; background-image: var(--app-bg);
+      box-shadow: 0 40px 90px rgba(0,0,0,0.55), 0 0 0 12px #0c0e10, 0 0 0 14px #2a2e33;
+    }
+    .statusbar {
+      height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 30px; font-size: 15px; font-weight: 800; color: var(--txt); position: relative; z-index: 5;
+    }
+    .island {
+      position: absolute; top: 11px; left: 50%; transform: translateX(-50%);
+      width: 112px; height: 30px; background: #0c0e10; border-radius: 16px;
+    }
+    .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .screen::-webkit-scrollbar { display: none; }
+
+    .bottomnav {
+      height: 88px; flex-shrink: 0; background: rgba(255,255,255,0.94); backdrop-filter: blur(14px);
+      border-top: 1px solid #E7ECEE; display: flex; padding: 10px 0 0; position: relative; z-index: 5;
+    }
+    .navbtn {
+      flex: 1; background: none; border: none; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; font-family: inherit; transition: transform 0.12s;
+    }
+    .navbtn:active { transform: scale(0.88); }
+    .navbtn span { font-size: 11px; }
+    .homeind {
+      position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%);
+      width: 134px; height: 5px; border-radius: 3px; background: var(--txt); opacity: 0.22; z-index: 6;
+    }
+
+    /* ── Cards / primitives ──────────────────────────────────────────────── */
+    .card { background: var(--card); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #F5A623, #2E9E8F);
+      color: white; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(245,166,35,0.3); flex-shrink: 0;
+    }
+    .livedot { width: 9px; height: 9px; border-radius: 50%; background: var(--hom); }
+    .pillbtn {
+      padding: 5px 11px; border-radius: 16px; border: none; cursor: pointer; font-family: inherit;
+      font-size: 13px; font-weight: 700; transition: all 0.15s;
+    }
+    .progress-track { height: 10px; background: var(--hair); border-radius: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; border-radius: 6px; }
+
+    /* ── Desktop stage + sidebar shell ───────────────────────────────────── */
+    .deskstage {
+      position: fixed; inset: 0; overflow: hidden;
+      background-color: #E6F1EC; background-image: var(--app-bg);
+    }
+    .deskshell { display: flex; height: 100%; }
+    .sidebar {
+      width: 238px; flex-shrink: 0; background: rgba(255,255,255,0.72); backdrop-filter: blur(12px);
+      border-right: 1px solid #E4ECEF; display: flex; flex-direction: column; padding: 22px 16px;
+    }
+    .sidebtn {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; border: none;
+      cursor: pointer; background: transparent; font-family: var(--font); font-weight: 700; font-size: 15px;
+      color: var(--mut4); transition: background 0.15s, box-shadow 0.15s;
+    }
+    .sidebtn.on { background: white; box-shadow: 0 2px 8px rgba(40,80,110,0.08); color: var(--sol); font-weight: 800; }
+    .dcontent { flex: 1; overflow-y: auto; }
+    .dcontent::-webkit-scrollbar { width: 10px; }
+    .dcontent::-webkit-scrollbar-thumb { background: rgba(120,140,150,0.28); border-radius: 5px; }
+    .dcontent::-webkit-scrollbar-track { background: transparent; }
+    .dcontent-inner { max-width: 1124px; margin: 0 auto; padding: 28px 32px 44px; }
+
+    /* ── Coming soon overlay ─────────────────────────────────────────────── */
+    .coming {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; min-height: 360px; padding: 40px 24px;
+    }
+    .coming .ico {
+      width: 72px; height: 72px; border-radius: 20px; margin-bottom: 18px;
+      background: linear-gradient(135deg, #F5A623, #2E9E8F);
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(245,166,35,0.28);
+    }
+    .coming h3 { font-size: 22px; font-weight: 800; color: var(--txt); margin: 0 0 6px; letter-spacing: -0.02em; }
+    .coming p { font-size: 14px; font-weight: 600; color: var(--mut); margin: 0; max-width: 280px; line-height: 1.5; }
+
+    /* ── Error / offline banner ──────────────────────────────────────────── */
+    .errbadge {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 12px;
+      background: rgba(208,83,59,0.10); color: #C26A2E; font-size: 12.5px; font-weight: 800;
+    }
+    .errbadge .edot { width: 8px; height: 8px; border-radius: 50%; background: #D0533B; }
+
+    /* Affected cards dim (preserve last data) while live data is stale. */
+    .card.state-error { opacity: 0.62; transition: opacity 0.3s; }
+
+    /* Subtle "Unable to update data" toast. */
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px);
+      background: rgba(30,58,74,0.92); color: #fff; font-size: 13px; font-weight: 700;
+      padding: 10px 16px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Motion (disabled under prefers-reduced-motion) ──────────────────── */
+    @media (prefers-reduced-motion: no-preference) {
+      .screenInner { animation: scrIn 0.42s cubic-bezier(.2,.8,.2,1) both; }
+      .livedot { animation: pulse 1.8s infinite; }
+      .flowline { animation: wfFwd 1.05s linear infinite; }
+      .flowline.grid { animation-duration: 0.95s; }
+      .flowline-fwd { animation: wfFwd 1.05s linear infinite !important; }
+      .flowline-fwd.grid { animation-duration: 0.95s !important; }
+      .flowline-rev { animation: wfRev 1.05s linear infinite !important; }
+      .flowline-rev.grid { animation-duration: 0.95s !important; }
+      .flowline-none { animation: none !important; }
+      .progress-fill { transition: width 1s cubic-bezier(.2,.8,.2,1); }
+    }
+    @keyframes scrIn { from { transform: translateY(10px); } to { transform: translateY(0); } }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(46,158,143,0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(46,158,143,0); }
+      100% { box-shadow: 0 0 0 0 rgba(46,158,143,0); }
+    }
+    @keyframes wfFwd { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+    @keyframes wfRev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 28; } }
+
+    /* ── History controls ────────────────────────────────────────────────── */
+    .seg4btn {
+      flex: 1; padding: 6px 0; border-radius: 12px; border: none; cursor: pointer;
+      font-family: var(--font); font-size: 13px; font-weight: 800; transition: all 0.15s;
+    }
+    .seg4btn:active { transform: scale(0.93); }
+    .stepbtn {
+      width: 36px; height: 36px; border-radius: 10px; border: none; background: #F1F3F5;
+      cursor: pointer; font-size: 22px; line-height: 1; color: var(--txt);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font); transition: transform 0.12s; flex-shrink: 0;
+    }
+    .stepbtn:active { transform: scale(0.88); }
+    .stepbtn.sm { width: 28px; height: 28px; font-size: 18px; }
+    .chip {
+      padding: 6px 0; border-radius: 10px; border: 1.5px solid #E6EAED;
+      background: white; color: #8A97A0; font-family: var(--font);
+      font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.15s;
+    }
+    .chip:active { transform: scale(0.93); }
+    .switchtrack {
+      width: 44px; height: 26px; border-radius: 13px; background: #D7DEE2;
+      display: block; position: relative; transition: background 0.2s; flex-shrink: 0;
+    }
+    .switchtrack[data-on="true"] { background: var(--hom); }
+    .switchknob {
+      position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: white;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.22); transition: transform 0.2s;
+    }
+    .switchtrack[data-on="true"] .switchknob { transform: translateX(18px); }
+    #chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(20, 35, 45, 0.95);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--font);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 9999;
+      display: none;
+      line-height: 1.4;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ── Palette constants ─────────────────────────────────────────────────
+    var SOL = '#F5A623', GRD = '#4BA3C7', HOM = '#2E9E8F', TXT = '#1e3a4a', MUT = '#8A97A0';
+    var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    var REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (window.matchMedia) {
+      try {
+        window.matchMedia('(prefers-reduced-motion: reduce)')
+          .addEventListener('change', function (e) { REDUCE = e.matches; });
+      } catch (_) { /* older browsers */ }
+    }
+
+    var SETTINGS_LKEY = 'solar.settings.name';
+
+    function loadSavedName() {
+      try {
+        var v = localStorage.getItem(SETTINGS_LKEY);
+        return v && String(v).trim() ? String(v).trim() : '';
+      } catch (e) { return ''; }
+    }
+    function saveSavedName(name) {
+      try { localStorage.setItem(SETTINGS_LKEY, String(name || '').trim() || ''); } catch (e) {}
+    }
+
+    // ── User identity (global; overridable by host page for sidebar integration) ──
+    var userData = (typeof window !== 'undefined' && window.userData) || { name: '', avatar: 'avatar_url' };
+    userData.name = loadSavedName();
+    window.userData = userData;
+
+    function initialsOf(name) {
+      var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return '☀';
+      var first = parts[0].charAt(0) || '';
+      var last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+      return (first + last).toUpperCase();
+    }
+    function firstNameOf(name) { return String(name || '').trim().split(/\s+/)[0] || ''; }
+    function greetingFor(d) {
+      var h = d.getHours();
+      if (h >= 5 && h < 12) return 'Good morning';
+      if (h >= 12 && h < 17) return 'Good afternoon';
+      if (h >= 17 && h < 24) return 'Good evening';
+      return 'Good night';
+    }
+    function clockStr(d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }); }
+    function formatTooltipDate(dateVal) {
+      if (!dateVal) return 'N/A';
+      var d = new Date(dateVal);
+      if (isNaN(d.getTime())) return String(dateVal);
+      if (typeof dateVal === 'string' && dateVal.indexOf('-') > -1) {
+        var parts = dateVal.split('-');
+        if (parts.length === 3) {
+          var y = parseInt(parts[0], 10);
+          var m = parseInt(parts[1], 10) - 1;
+          var day = parseInt(parts[2], 10);
+          return MONTHS[m] + ' ' + day;
+        }
+      }
+      return MONTHS[d.getMonth()] + ' ' + d.getDate();
+    }
+
+    async function loadWeather() {
+      try {
+        var j = await fetchRetry('/api/weather', 1);
+        console.log('[weather] Got:', j);
+        if (j && (j.condition != null || j.temp_f != null || j.sunrise != null || j.sunset != null)) {
+          state.weather = {
+            condition: j.condition != null ? j.condition : null,
+            temp_f: j.temp_f != null ? Number(j.temp_f) : null,
+            sunrise: j.sunrise || null,
+            sunset: j.sunset || null,
+            peak_window: j.peak_window || null
+          };
+        } else state.weather = null;
+      } catch (e) { state.weather = null; }
+      applyStatus();
+      applyWeatherRow();
+    }
+
+    async function loadPeak() {
+      try {
+        var j = await fetchRetry('/api/peak', 1);
+        if (j && j.ok) {
+          state.peak = {
+            peak_kw: j.peak_kw != null ? Number(j.peak_kw) : null,
+            peak_time: j.peak_time || null,
+            is_today: !!j.is_today
+          };
+        } else {
+          state.peak = null;
+        }
+      } catch (e) { state.peak = null; }
+      applyWeatherRow();
+    }
+
+    function applyStatus() {
+      var now = new Date();
+      var time = clockStr(now);
+      var str = time;
+      if (state.weather && state.weather.condition && state.weather.temp_f != null) {
+        str = state.weather.condition + ' · ' + Math.round(state.weather.temp_f) + '°F · ' + time;
+      }
+      var nodes = root.querySelectorAll('.status-text');
+      nodes.forEach(function (n) { if (n.textContent !== str) n.textContent = str; });
+      var desktopChip = document.getElementById('desktop-status-chip');
+      if (desktopChip) desktopChip.textContent = str;
+    }
+    function weatherRowText() {
+      if (!state.weather || (!state.weather.sunrise && !state.weather.sunset)) return '';
+      var out = [];
+      if (state.weather.sunrise) out.push('🌅 ' + state.weather.sunrise);
+      if (state.peak && state.peak.is_today && state.peak.peak_time) {
+        out.push('⚡ Peak ' + state.peak.peak_time);
+      } else {
+        out.push('⚡ Peak: TBD');
+      }
+      if (state.weather.sunset) out.push('🌇 ' + state.weather.sunset);
+      return out.join('   ');
+    }
+    function applyWeatherRow() {
+      var txt = weatherRowText();
+      var nodes = root.querySelectorAll('.weather-row');
+      nodes.forEach(function (n) {
+        n.textContent = txt;
+        n.style.display = txt ? '' : 'none';
+      });
+    }
+    // Avatar markup: render a real image when `avatar` is a URL, else gradient initials.
+    function avatarHTML(sizeStyle) {
+      var av = userData.avatar || '';
+      if (/^https?:\/\//.test(av)) {
+        return '<img class="avatar" style="object-fit:cover' + (sizeStyle ? ';' + sizeStyle : '') + '" src="' + av + '" alt="' + initialsOf(userData.name) + '"/>';
+      }
+      return '<div class="avatar"' + (sizeStyle ? ' style="' + sizeStyle + '"' : '') + '>' + initialsOf(userData.name) + '</div>';
+    }
+
+    function syncUserName(name) {
+      userData.name = String(name || '').trim() || '';
+      state.settingsDraftName = userData.name;
+      if (window.userData) window.userData.name = userData.name;
+    }
+
+    // ── App state ──────────────────────────────────────────────────────────
+    var initTab = (location.hash || '').replace('#', '');
+    if (initTab !== 'history' && initTab !== 'panels') initTab = 'home';
+
+    // Responsive source of truth: matchMedia at the 1080px breakpoint.
+    var WIDE_MQ = window.matchMedia('(min-width: 1080px)');
+
+    var state = {
+      tab: initTab,
+      wide: WIDE_MQ.matches,
+      live: null,        // normalized { solarKw, homeKw, gridKw, solarPct, gridPct, timestamp }
+      liveError: false,
+      history: [],       // [{ date, solar_kwh, home_kwh, grid_kwh }]
+      historyFull: [],   // 730-day history for year-on-year compare
+      historyFullError: false,
+      lifetimeKwh: null,
+      peak: null,
+      inverters: [],     // [{ inverter_index, sn, p_mppt1_kw, ltea3ph_kwh, t_htsnk_degc, is_offline }]
+      invLoaded: false,
+      invRetrying: false,
+      weather: null,     // { condition, temp_f }
+      settingsOpen: false,
+      settingsDraftName: userData.name || '',
+    };
+
+    // ── History screen state (survives remounts) ───────────────────────────
+    var TODAY_H = (function () { var d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+    var MONTH_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    var hist = {
+      gran: 'month',
+      anchor: new Date(TODAY_H.getFullYear(), TODAY_H.getMonth(), 1),  // current month
+      custom: { start: new Date(TODAY_H.getFullYear(), TODAY_H.getMonth(), TODAY_H.getDate() - 6), end: new Date(TODAY_H) },
+      compare: false,
+      metric: 'prod',
+      filter: 'both',
+      deskChartW: 600,
+    };
+
+    // Per-mount cache so count-ups re-run from 0 on (re)mount.
+    var prevLive = null;   // last applied live snapshot (for data-diffing)
+
+    // ── Panels screen state (survives remounts: tab switch / responsive swap) ──
+    var panel = {
+      layout: null,      // { version, sections:[{ name, s, orient, rows, cols, cells:{ "r-c":{idx,sn?,dead?} } }] }
+      editing: false,
+      editBuf: null,     // deep clone of sections while editing (Cancel discards)
+      editTitle: '',
+      sel: null,         // selected { si, key }
+      menu: false,
+      prevNowKw: 0,      // for "Producing now" count-up diffing
+      _container: null,  // mounted panels root element
+      _wide: false,
+    };
+
+    // ── Small helpers ──────────────────────────────────────────────────────
+    function el(html) {
+      var t = document.createElement('template');
+      t.innerHTML = html.trim();
+      return t.content.firstElementChild;
+    }
+    function fmt(v, d) { return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+    function easeOutCubic(p) { return 1 - Math.pow(1 - p, 3); }
+
+    // Count-up animation honoring prefers-reduced-motion + from→to diffing.
+    function animateNum(node, from, to, opts) {
+      opts = opts || {};
+      var d = opts.decimals == null ? 0 : opts.decimals;
+      var suffix = opts.suffix || '';
+      var duration = opts.duration || 1200;
+      if (REDUCE || from === to) { node.textContent = fmt(to, d) + suffix; return; }
+      var start = null;
+      function tick(ts) {
+        if (start == null) start = ts;
+        var p = Math.min(1, (ts - start) / duration);
+        var v = from + (to - from) * easeOutCubic(p);
+        node.textContent = fmt(v, d) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Progress bar — first paint at 0, then animate to pct (CSS transition).
+    function setBar(fillNode, pctNode, pct) {
+      pct = Math.max(0, Math.min(100, pct));
+      if (pctNode) pctNode.textContent = Math.round(pct) + '%';
+      if (REDUCE) { fillNode.style.transition = 'none'; fillNode.style.width = pct + '%'; return; }
+      fillNode.style.width = '0%';
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { fillNode.style.width = pct + '%'; });
+      });
+    }
+
+    // ── Fetch with 3-retry logic ───────────────────────────────────────────
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    async function fetchRetry(url, tries) {
+      tries = tries || 3;
+      var lastErr;
+      for (var i = 0; i < tries; i++) {
+        try {
+          var res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (e) {
+          lastErr = e;
+          if (i < tries - 1) await sleep(400 * (i + 1));
+        }
+      }
+      throw lastErr;
+    }
+
+    // ── Normalize real /api/live into the design's live shape ──────────────
+    // Real reading: { timestamp, pv_p, site_load_p, net_p, pv_en }
+    //   net_p > 0 => importing from grid; net_p < 0 => exporting.
+    function mapLive(reading) {
+      reading = reading || {};
+      // Already-normalized shape (documented contract: { solarKw, homeKw, gridKw, solarPct, gridPct }).
+      if (reading.solarKw != null || reading.gridKw != null || reading.solarPct != null) {
+        var sp = reading.solarPct != null ? Math.round(reading.solarPct) : 0;
+        return {
+          solarKw: +(Number(reading.solarKw) || 0).toFixed(1),
+          homeKw: +(Number(reading.homeKw) || 0).toFixed(1),
+          gridKw: +(Number(reading.gridKw) || 0).toFixed(1),
+          solarPct: sp,
+          gridPct: reading.gridPct != null ? Math.round(reading.gridPct) : Math.max(0, 100 - sp),
+          timestamp: reading.timestamp,
+          net_p: reading.net_p !== undefined ? Number(reading.net_p) : (reading.gridKw != null ? Number(reading.gridKw) : 0),
+        };
+      }
+      if (reading.reading) return mapLive(reading.reading);
+      // Raw inverter reading shape: { timestamp, pv_p, site_load_p, net_p, pv_en }.
+      var solar = Number(reading.pv_p) || 0;
+      var home = Number(reading.site_load_p) || 0;
+      var net = Number(reading.net_p) || 0;
+      var grid = Math.abs(net);
+      var solarPct;
+      if (home <= 0) solarPct = solar > 0 ? 100 : 0;
+      else solarPct = Math.min(100, (Math.min(solar, home) / home) * 100);
+      var gridPct = Math.max(0, 100 - solarPct);
+      return {
+        solarKw: +solar.toFixed(1),
+        homeKw: +home.toFixed(1),
+        gridKw: +grid.toFixed(1),
+        solarPct: Math.round(solarPct),
+        gridPct: Math.round(gridPct),
+        timestamp: reading.timestamp,
+        net_p: net,
+      };
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  SVG ICONS
+    // ════════════════════════════════════════════════════════════════════════
+    function iconHome(c, size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>';
+    }
+    function iconHistory(c, size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round"><path d="M5 20V12"/><path d="M10 20V5"/><path d="M15 20v-6"/><path d="M20 20V8"/></svg>';
+    }
+    function iconPanels(c, size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>';
+    }
+    function sunGlyph(size) {
+      var rays = '';
+      [0,45,90,135,180,225,270,315].forEach(function (a) {
+        var r = a * Math.PI / 180;
+        rays += '<line x1="' + (12 + 7 * Math.cos(r)) + '" y1="' + (12 + 7 * Math.sin(r)) +
+          '" x2="' + (12 + 9.5 * Math.cos(r)) + '" y2="' + (12 + 9.5 * Math.sin(r)) +
+          '" stroke="white" stroke-width="2" stroke-linecap="round"/>';
+      });
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="white"/>' + rays + '</svg>';
+    }
+    var ICONS = { home: iconHome, history: iconHistory, panels: iconPanels };
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  HISTORY — helpers, chart, building blocks
+    // ════════════════════════════════════════════════════════════════════════
+    function histDateStr(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function addDaysH(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    function shiftYearH(d, n) { return new Date(d.getFullYear() + n, d.getMonth(), d.getDate()); }
+    function fmtHD(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate(); }
+    function histByDate() {
+      var map = {};
+      (state.historyFull || []).forEach(function (r) { map[r.date] = r; });
+      return map;
+    }
+    function histSeriesBetween(startD, endD) {
+      var map = histByDate(), out = [];
+      for (var t = new Date(startD); t <= endD; t = addDaysH(t, 1)) out.push(map[histDateStr(t)] || null);
+      return out;
+    }
+    function histMonthsOfYear(y) {
+      var map = histByDate();
+      return Array.from({ length: 12 }, function (_, m) {
+        var s = 0, u = 0, has = false, days = new Date(y, m + 1, 0).getDate();
+        for (var d = 1; d <= days; d++) {
+          var key = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+          if (map[key]) { s += map[key].solar_kwh || 0; u += map[key].home_kwh || 0; has = true; }
+        }
+        return { m: m, label: MONTHS[m][0], s: s, u: u, has: has };
+      });
+    }
+    function histTotals(arr) {
+      var s = 0, u = 0, ex = 0;
+      arr.forEach(function (r) {
+        if (r) { s += r.solar_kwh || 0; u += r.home_kwh || 0; ex += Math.max(0, (r.solar_kwh || 0) - (r.home_kwh || 0)); }
+      });
+      return { s: s, u: u, ex: ex };
+    }
+    function deriveHistoryData() {
+      var gran = hist.gran, isYear = gran === 'year';
+      var start, end, periodLabel, prevLabel, leftLabel = '', rightLabel = '';
+      var curTot, prevTot, chartData, ticks = null;
+      if (isYear) {
+        var y = hist.anchor.getFullYear();
+        var curM = histMonthsOfYear(y), prevM = histMonthsOfYear(y - 1);
+        periodLabel = String(y); prevLabel = String(y - 1);
+        ticks = curM.map(function (mo, i) { return { i: i, label: mo.label }; });
+        var hasM = curM.filter(function (mo) { return mo.has; });
+        curTot = { s: hasM.reduce(function (a, m) { return a + m.s; }, 0), u: hasM.reduce(function (a, m) { return a + m.u; }, 0), ex: 0 };
+        var prevSame = curM.map(function (mo, i) { return mo.has ? prevM[i] : null; }).filter(Boolean);
+        prevTot = { s: prevSame.reduce(function (a, m) { return a + m.s; }, 0), u: prevSame.reduce(function (a, m) { return a + m.u; }, 0), ex: 0 };
+        chartData = hist.compare
+          ? curM.map(function (mo, i) {
+              return {
+                a: hist.metric === 'prod' ? mo.s : mo.u,
+                b: hist.metric === 'prod' ? prevM[i].s : prevM[i].u,
+                dateA: MONTHS[mo.m] + ' ' + y,
+                solarA: mo.s,
+                homeA: mo.u,
+                dateB: MONTHS[prevM[i].m] + ' ' + (y - 1),
+                solarB: prevM[i].s,
+                homeB: prevM[i].u
+              };
+            })
+          : curM.map(function (mo) {
+              return {
+                a: mo.s,
+                b: mo.u,
+                dateA: MONTHS[mo.m] + ' ' + y,
+                solarA: mo.s,
+                homeA: mo.u,
+                dateB: MONTHS[mo.m] + ' ' + y,
+                solarB: mo.s,
+                homeB: mo.u
+              };
+            });
+      } else {
+        if (gran === 'week') { end = new Date(hist.anchor); start = addDaysH(end, -6); }
+        else if (gran === 'month') {
+          var ym = hist.anchor.getFullYear(), mm = hist.anchor.getMonth();
+          start = new Date(ym, mm, 1); end = new Date(ym, mm + 1, 0);
+          if (end > TODAY_H) end = new Date(TODAY_H);
+        } else { start = hist.custom.start; end = hist.custom.end; }
+        var cur = histSeriesBetween(start, end);
+        var prev = histSeriesBetween(shiftYearH(start, -1), shiftYearH(end, -1));
+        periodLabel = gran === 'month' ? MONTH_FULL[start.getMonth()] + ' ' + start.getFullYear() : fmtHD(start) + ' – ' + fmtHD(end);
+        prevLabel = gran === 'month' ? MONTH_FULL[start.getMonth()] + ' ' + (start.getFullYear() - 1) : fmtHD(shiftYearH(start, -1)) + ' – ' + fmtHD(shiftYearH(end, -1));
+        leftLabel = fmtHD(start); rightLabel = fmtHD(end);
+        curTot = histTotals(cur); prevTot = histTotals(prev);
+        chartData = hist.compare
+          ? cur.map(function (r, i) {
+              var pr = prev[i];
+              var dateStrA = r ? r.date : histDateStr(addDaysH(start, i));
+              var dateStrB = pr ? pr.date : histDateStr(shiftYearH(addDaysH(start, i), -1));
+              return {
+                a: hist.metric === 'prod' ? (r ? r.solar_kwh : 0) : (r ? r.home_kwh : 0),
+                b: hist.metric === 'prod' ? (pr ? pr.solar_kwh : 0) : (pr ? pr.home_kwh : 0),
+                dateA: formatTooltipDate(dateStrA),
+                solarA: r ? r.solar_kwh : null,
+                homeA: r ? r.home_kwh : null,
+                dateB: formatTooltipDate(dateStrB),
+                solarB: pr ? pr.solar_kwh : null,
+                homeB: pr ? pr.home_kwh : null
+              };
+            })
+          : cur.map(function (r, i) {
+              var dateStr = r ? r.date : histDateStr(addDaysH(start, i));
+              var solarVal = r ? r.solar_kwh : null;
+              var homeVal = r ? r.home_kwh : null;
+              var fmtD = formatTooltipDate(dateStr);
+              return {
+                a: solarVal || 0,
+                b: homeVal || 0,
+                dateA: fmtD,
+                solarA: solarVal,
+                homeA: homeVal,
+                dateB: fmtD,
+                solarB: solarVal,
+                homeB: homeVal
+              };
+            });
+      }
+      var canNext;
+      if (gran === 'custom') canNext = false;
+      else if (gran === 'year') canNext = hist.anchor.getFullYear() < TODAY_H.getFullYear();
+      else if (gran === 'month') canNext = hist.anchor.getFullYear() < TODAY_H.getFullYear() || hist.anchor.getMonth() < TODAY_H.getMonth();
+      else canNext = addDaysH(hist.anchor, 0) < TODAY_H;
+      var colorA, colorB, showA, showB;
+      if (hist.compare) { colorA = hist.metric === 'prod' ? SOL : GRD; colorB = '#D7DEE2'; showA = true; showB = true; }
+      else { colorA = SOL; colorB = GRD; showA = hist.filter !== 'home'; showB = hist.filter !== 'solar'; }
+      var hasPrev = prevTot.s > 0 || prevTot.u > 0;
+      var isEmpty = chartData.every(function (d) { return (showA ? d.a : 0) === 0 && (showB ? d.b : 0) === 0; });
+      return { isYear: isYear, ticks: ticks, periodLabel: periodLabel, prevLabel: prevLabel, leftLabel: leftLabel, rightLabel: rightLabel, curTot: curTot, prevTot: prevTot, chartData: chartData, colorA: colorA, colorB: colorB, showA: showA, showB: showB, canNext: canNext, hasPrev: hasPrev, isEmpty: isEmpty };
+    }
+    function dualBarChartSVG(data, w, h, colorA, colorB, showA, showB, ticks, leftLabel, rightLabel) {
+      var n = data.length || 1, mx = 1;
+      data.forEach(function (d) { if (showA) mx = Math.max(mx, d.a); if (showB) mx = Math.max(mx, d.b); });
+      var labelH = 18, chartH = h - labelH, sc = (chartH - 6) / mx, slot = w / n;
+      var both = showA && showB, pad = slot * (both ? 0.12 : 0.22), avail = slot - pad * 2;
+      var gap = both ? 1.5 : 0, bw = Math.max(1.5, both ? (avail - gap) / 2 : avail), bars = '';
+      data.forEach(function (d, i) {
+        var x0 = i * slot + pad;
+        if (showA) {
+          var ha = Math.max(0, d.a * sc);
+          bars += '<rect class="chart-bar" data-date="' + (d.dateA || '') + '" data-solar="' + (d.solarA != null ? d.solarA : '') + '" data-home="' + (d.homeA != null ? d.homeA : '') + '" x="' + x0 + '" y="' + (chartH - ha) + '" width="' + bw + '" height="' + ha + '" rx="' + Math.min(2.5, bw / 2) + '" fill="' + colorA + '"/>';
+        }
+        if (showB) {
+          var hb = Math.max(0, d.b * sc);
+          var xb = both ? x0 + bw + gap : x0;
+          bars += '<rect class="chart-bar" data-date="' + (d.dateB || '') + '" data-solar="' + (d.solarB != null ? d.solarB : '') + '" data-home="' + (d.homeB != null ? d.homeB : '') + '" x="' + xb + '" y="' + (chartH - hb) + '" width="' + bw + '" height="' + hb + '" rx="' + Math.min(2.5, bw / 2) + '" fill="' + colorB + '"/>';
+        }
+      });
+      var tickSVG = '';
+      if (ticks) { ticks.forEach(function (t) { var cx = (t.i + 0.5) * slot; tickSVG += '<text x="' + cx + '" y="' + (h - 2) + '" text-anchor="middle" fill="#B7C0C6" font-size="10" font-weight="600" font-family="Nunito,system-ui,sans-serif">' + t.label + '</text>'; }); }
+      else {
+        if (leftLabel) tickSVG += '<text x="0" y="' + (h - 2) + '" fill="#B7C0C6" font-size="11" font-weight="600" font-family="Nunito,system-ui,sans-serif">' + leftLabel + '</text>';
+        if (rightLabel) tickSVG += '<text x="' + w + '" y="' + (h - 2) + '" text-anchor="end" fill="#B7C0C6" font-size="11" font-weight="600" font-family="Nunito,system-ui,sans-serif">' + rightLabel + '</text>';
+      }
+      return '<svg width="' + w + '" height="' + h + '" style="display:block;overflow:visible">' + bars + '<line x1="0" y1="' + (chartH + 0.5) + '" x2="' + w + '" y2="' + (chartH + 0.5) + '" stroke="#ECECEC" stroke-width="1"/>' + tickSVG + '</svg>';
+    }
+    function hBuildGranSeg() {
+      var seg = el('<div style="display:flex;gap:3px;background:#EAEEF0;border-radius:15px;padding:3px;margin-top:14px"></div>');
+      ['Week', 'Month', 'Year', 'Custom'].forEach(function (o) {
+        var k = o.toLowerCase(), on = hist.gran === k, b = el('<button class="seg4btn"></button>');
+        b.textContent = o; b.dataset.gran = k;
+        b.style.background = on ? 'white' : 'transparent'; b.style.color = on ? TXT : '#8A97A0'; b.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,.12)' : 'none';
+        seg.appendChild(b);
+      });
+      seg.addEventListener('click', function (e) { var b = e.target.closest('.seg4btn'); if (!b) return; hist.gran = b.dataset.gran; refreshHistoryScreen(); });
+      return seg;
+    }
+    function hBuildStepper(label, canNext) {
+      var wrap = el('<div style="display:flex;align-items:center;justify-content:space-between;background:white;border-radius:14px;padding:8px;margin-top:12px;box-shadow:0 4px 16px rgba(40,80,110,0.06)"></div>');
+      var prev = el('<button class="stepbtn">&#8249;</button>');
+      var lbl = el('<div style="font-size:16px;font-weight:800;color:' + TXT + ';white-space:nowrap;text-align:center;flex:1;padding:0 6px">' + label + '</div>');
+      var next = el('<button class="stepbtn">&#8250;</button>');
+      next.style.opacity = canNext ? '1' : '0.25'; next.style.cursor = canNext ? 'pointer' : 'default';
+      prev.addEventListener('click', function () { hStep(-1); });
+      if (canNext) next.addEventListener('click', function () { hStep(1); });
+      wrap.appendChild(prev); wrap.appendChild(lbl); wrap.appendChild(next); return wrap;
+    }
+    function hStep(dir) {
+      var a = new Date(hist.anchor);
+      if (hist.gran === 'week') a.setDate(a.getDate() + dir * 7);
+      else if (hist.gran === 'month') a.setMonth(a.getMonth() + dir);
+      else a.setFullYear(a.getFullYear() + dir);
+      hist.anchor = a; refreshHistoryScreen();
+    }
+    function hBuildCustomRange() {
+      var wrap = el('<div class="card" style="padding:12px;margin-top:12px"></div>');
+      var presets = el('<div style="display:flex;gap:6px;margin-bottom:10px"></div>');
+      [[7, '7 days'], [14, '14 days'], [30, '30 days'], [90, '90 days']].forEach(function (item) {
+        var n = item[0], lbl = item[1], b = el('<button class="chip" style="flex:1">' + lbl + '</button>');
+        b.addEventListener('click', function () { hist.custom = { start: addDaysH(TODAY_H, -(n - 1)), end: new Date(TODAY_H) }; refreshHistoryScreen(); });
+        presets.appendChild(b);
+      });
+      wrap.appendChild(presets);
+      var row = el('<div style="display:flex;gap:8px"></div>');
+      row.appendChild(hBuildDateStepper('Start', hist.custom.start, 'start'));
+      row.appendChild(hBuildDateStepper('End', hist.custom.end, 'end'));
+      wrap.appendChild(row); return wrap;
+    }
+    function hBuildDateStepper(label, date, which) {
+      var wrap = el('<div style="flex:1;background:#F6F8FA;border-radius:12px;padding:8px 4px"></div>');
+      wrap.innerHTML = '<div style="font-size:11px;font-weight:700;color:#8A97A0;text-align:center;margin-bottom:4px">' + label + '</div><div style="display:flex;align-items:center;justify-content:space-between"><button class="stepbtn sm">&#8249;</button><span style="font-size:14px;font-weight:800;color:' + TXT + '">' + fmtHD(date) + '</span><button class="stepbtn sm">&#8250;</button></div>';
+      var btns = wrap.querySelectorAll('button');
+      btns[0].addEventListener('click', function () { hShiftCustom(which, -1); });
+      btns[1].addEventListener('click', function () { hShiftCustom(which, 1); });
+      return wrap;
+    }
+    function hShiftCustom(which, dir) {
+      var c = hist.custom, nd = addDaysH(c[which], dir);
+      if (which === 'start') { if (nd > c.end) return; hist.custom = { start: nd, end: c.end }; }
+      else { if (nd < c.start || nd > TODAY_H) return; hist.custom = { start: c.start, end: nd }; }
+      refreshHistoryScreen();
+    }
+    function hBuildCompareSwitch(on, disabled) {
+      var btn = el('<button aria-label="Compare to last year" style="display:flex;align-items:center;justify-content:space-between;width:100%;background:white;border:none;border-radius:14px;padding:12px 14px;margin-top:12px;box-shadow:0 4px 16px rgba(40,80,110,0.06);font-family:var(--font);cursor:' + (disabled ? 'default' : 'pointer') + ';opacity:' + (disabled ? '0.5' : '1') + '"></button>');
+      btn.innerHTML = '<span style="font-size:14.5px;font-weight:800;color:' + TXT + ';white-space:nowrap">Compare to last year</span><span class="switchtrack" data-on="' + (on ? 'true' : 'false') + '"><span class="switchknob"></span></span>';
+      if (!disabled) btn.addEventListener('click', function () { hist.compare = !hist.compare; refreshHistoryScreen(); });
+      return btn;
+    }
+    function hBuildTotalsCard(curTot) {
+      var card = el('<div class="card" style="padding:18px 12px;display:flex;align-items:center;margin-top:14px"></div>');
+      function sBl(val, unit, label, color) {
+        var b = el('<div style="flex:1;text-align:center"></div>');
+        var nw = el('<div style="font-size:22px;font-weight:800;color:' + color + ';letter-spacing:-0.02em"><span class="hStV">0</span><span style="font-size:13px;font-weight:700;color:#9AA7AE;margin-left:2px">' + unit + '</span></div>');
+        b.appendChild(nw); b.appendChild(el('<div style="font-size:12px;font-weight:700;color:#9AA7AE;margin-top:2px">' + label + '</div>'));
+        b._el = nw.querySelector('.hStV'); b._v = val; return b;
+      }
+      function divH() { return el('<div style="width:1px;height:38px;background:#EEF1F3"></div>'); }
+      var bS = sBl(curTot.s, 'kWh', 'Produced', SOL), bU = sBl(curTot.u, 'kWh', 'Used', GRD), bE = sBl(curTot.ex, 'kWh', 'To grid', HOM);
+      card.appendChild(bS); card.appendChild(divH()); card.appendChild(bU); card.appendChild(divH()); card.appendChild(bE);
+      requestAnimationFrame(function () { animateNum(bS._el, 0, curTot.s, { decimals: 0 }); animateNum(bU._el, 0, curTot.u, { decimals: 0 }); animateNum(bE._el, 0, curTot.ex, { decimals: 0 }); });
+      return card;
+    }
+    function hBuildCompareCard(curTot, prevTot, periodLabel, prevLabel) {
+      var card = el('<div class="card" style="padding:16px;margin-top:14px"></div>');
+      card.appendChild(el('<div style="font-size:13px;font-weight:800;color:#8A97A0;margin-bottom:14px">' + periodLabel + ' <span style="color:#C2CBD0">vs</span> ' + prevLabel + '</div>'));
+      card.appendChild(hBuildCompareRow('Production', curTot.s, prevTot.s, SOL, 'up'));
+      card.appendChild(el('<div style="height:1px;background:#EEF1F3;margin:4px 0 14px"></div>'));
+      card.appendChild(hBuildCompareRow('Energy use', curTot.u, prevTot.u, GRD, 'down'));
+      return card;
+    }
+    function hBuildCompareRow(label, cur, prev, color, goodWhen) {
+      var pct = prev > 0 ? Math.round((cur - prev) / prev * 100) : 0;
+      var up = cur >= prev, good = (goodWhen === 'up') === up, dc = good ? HOM : '#E8804A', mx = Math.max(cur, prev, 1);
+      var row = el('<div></div>');
+      var head = el('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"></div>');
+      head.innerHTML = '<span style="font-size:14.5px;font-weight:800;color:' + TXT + ';white-space:nowrap">' + label + '</span><span style="font-size:13px;font-weight:800;color:' + dc + '">' + (prev > 0 ? (up ? '▲' : '▼') + ' ' + Math.abs(pct) + '%' : '—') + '</span>';
+      row.appendChild(head);
+      var cols = el('<div style="display:flex;gap:14px"></div>');
+      [['This year', cur, color], ['Last year', prev, '#C9D2D7']].forEach(function (item, i) {
+        var t = item[0], v = item[1], bc = item[2], col = el('<div style="flex:1"></div>');
+        col.innerHTML = '<div style="font-size:11px;font-weight:700;color:#8A97A0;margin-bottom:3px">' + t + '</div><div style="font-size:19px;font-weight:800;color:' + (i === 0 ? color : '#9AA7AE') + '"><span class="cV">0</span><span style="font-size:11px;color:#9AA7AE;margin-left:2px">kWh</span></div><div style="height:7px;background:#EEF1F3;border-radius:4px;margin-top:5px;overflow:hidden"><div class="cB" style="height:100%;width:0%;background:' + bc + ';border-radius:4px;transition:width 1s cubic-bezier(.2,.8,.2,1)"></div></div>';
+        col._v = v; col._mx = mx; cols.appendChild(col);
+      });
+      row.appendChild(cols);
+      requestAnimationFrame(function () {
+        var vv = row.querySelectorAll('.cV'), bb = row.querySelectorAll('.cB');
+        animateNum(vv[0], 0, cur, { decimals: 0 }); animateNum(vv[1], 0, prev, { decimals: 0 });
+        requestAnimationFrame(function () { bb[0].style.width = (cur / mx * 100) + '%'; bb[1].style.width = (prev / mx * 100) + '%'; });
+      });
+      return row;
+    }
+    function hBuildLegend(compare, colorA) {
+      var wrap = el('<div style="display:flex;gap:12px;font-size:12px;font-weight:700;color:#8A97A0"></div>');
+      wrap.innerHTML = compare
+        ? '<span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;background:' + colorA + ';border-radius:3px"></span>This year</span><span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;background:#D7DEE2;border-radius:3px"></span>Last year</span>'
+        : '<span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;background:' + SOL + ';border-radius:3px"></span>Solar</span><span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;background:' + GRD + ';border-radius:3px"></span>Used</span>';
+      return wrap;
+    }
+    function hBuildFilterSeg() {
+      var seg = el('<div style="display:flex;gap:6px"></div>');
+      [['both', 'Both', TXT], ['solar', 'Solar', SOL], ['home', 'Home', GRD]].forEach(function (o) {
+        var k = o[0], lbl = o[1], c = o[2], on = hist.filter === k;
+        var b = el('<button style="flex:1;padding:7px 0;border-radius:11px;font-family:var(--font);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.16s;border:1.5px solid ' + (on ? c : '#E6EAED') + ';background:' + (on ? c + '15' : 'white') + ';color:' + (on ? c : '#9AA7AE') + '"></button>');
+        if (k !== 'both') b.innerHTML = '<span style="width:8px;height:8px;border-radius:3px;background:' + c + '"></span>' + lbl; else b.textContent = lbl;
+        b.dataset.hf = k; seg.appendChild(b);
+      });
+      seg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !b.dataset.hf) return; hist.filter = b.dataset.hf; refreshHistoryScreen(); });
+      return seg;
+    }
+    function hBuildMetricSeg() {
+      var seg = el('<div style="display:flex;gap:6px"></div>');
+      [['prod', 'Production', SOL], ['use', 'Energy use', GRD]].forEach(function (o) {
+        var k = o[0], lbl = o[1], c = o[2], on = hist.metric === k;
+        var b = el('<button style="flex:1;padding:7px 0;border-radius:11px;font-family:var(--font);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.16s;border:1.5px solid ' + (on ? c : '#E6EAED') + ';background:' + (on ? c + '15' : 'white') + ';color:' + (on ? c : '#9AA7AE') + '"></button>');
+        b.innerHTML = '<span style="width:8px;height:8px;border-radius:3px;background:' + c + '"></span>' + lbl;
+        b.dataset.hm = k; seg.appendChild(b);
+      });
+      seg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !b.dataset.hm) return; hist.metric = b.dataset.hm; refreshHistoryScreen(); });
+      return seg;
+    }
+    function hBuildChartCard(derived, isMobile) {
+      var card = el('<div class="card" style="' + (isMobile ? 'margin-top:14px;' : '') + 'padding:' + (isMobile ? '16px 16px 14px' : '20px 22px 18px') + '"></div>');
+      var head = el('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"></div>');
+      head.appendChild(el('<div style="font-size:' + (isMobile ? 16 : 18) + 'px;font-weight:800;color:' + TXT + ';white-space:nowrap">' + (derived.isYear ? (isMobile ? 'Monthly' : 'Monthly totals') : (isMobile ? 'Daily' : 'Daily totals')) + '</div>'));
+      head.appendChild(hBuildLegend(hist.compare, derived.colorA));
+      card.appendChild(head);
+      var fw = el('<div style="margin-bottom:12px' + (!isMobile ? ';max-width:360px' : '') + '"></div>');
+      fw.appendChild(hist.compare ? hBuildMetricSeg() : hBuildFilterSeg());
+      card.appendChild(fw);
+      if (derived.isEmpty) {
+        card.appendChild(el('<div style="text-align:center;padding:48px 16px;color:#9AA7AE;font-size:14px;font-weight:700">No data available for this range</div>'));
+      } else {
+        var holder = el('<div></div>'); card.appendChild(holder);
+        function paintChart(w) {
+          holder.innerHTML = dualBarChartSVG(derived.chartData, w, isMobile ? 214 : 372, derived.colorA, derived.colorB, derived.showA, derived.showB, derived.ticks, derived.leftLabel, derived.rightLabel);
+        }
+        if (!isMobile) {
+          paintChart(hist.deskChartW || 600);
+          if (window.ResizeObserver) {
+            var ro2 = new ResizeObserver(function (entries) {
+              for (var e of entries) { var w2 = Math.round(e.contentRect.width); if (w2 > 50) { hist.deskChartW = w2; paintChart(w2); } }
+            });
+            ro2.observe(holder);
+          }
+        } else {
+          requestAnimationFrame(function () { paintChart(Math.max(280, holder.clientWidth || card.clientWidth - 32 || 325)); });
+        }
+      }
+      return card;
+    }
+    function hBuildControls(derived) {
+      var frag = document.createDocumentFragment();
+      frag.appendChild(hBuildGranSeg());
+      frag.appendChild(hist.gran !== 'custom' ? hBuildStepper(derived.periodLabel, derived.canNext) : hBuildCustomRange());
+      frag.appendChild(hBuildCompareSwitch(hist.compare, !derived.hasPrev));
+      if (state.historyFullError) frag.appendChild(el('<div style="margin-top:14px;display:flex;justify-content:center"><span class="errbadge"><span class="edot"></span>Could not load history data</span></div>'));
+      frag.appendChild(hist.compare ? hBuildCompareCard(derived.curTot, derived.prevTot, derived.periodLabel, derived.prevLabel) : hBuildTotalsCard(derived.curTot));
+      return frag;
+    }
+    function buildHistoryMobile() {
+      var derived = deriveHistoryData();
+      var rootDiv = el('<div class="historyRoot" style="padding:6px 18px 22px"></div>');
+      rootDiv.appendChild(el('<div style="font-size:26px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;margin:8px 2px 2px">History</div>'));
+      rootDiv.appendChild(hBuildControls(derived));
+      rootDiv.appendChild(hBuildChartCard(derived, true));
+      return rootDiv;
+    }
+    function buildHistoryDesktop() {
+      var derived = deriveHistoryData();
+      var rootDiv = el('<div class="historyRoot"></div>');
+      rootDiv.appendChild(el('<div style="font-size:28px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;margin-bottom:16px">History</div>'));
+      var grid = el('<div style="display:grid;grid-template-columns:342px 1fr;gap:18px;align-items:start"></div>');
+      var left = el('<div></div>');
+      left.appendChild(hBuildControls(derived));
+      grid.appendChild(left);
+      grid.appendChild(hBuildChartCard(derived, false));
+      rootDiv.appendChild(grid);
+      return rootDiv;
+    }
+    function refreshHistoryScreen() {
+      var existing = root.querySelector('.historyRoot');
+      if (!existing) return;
+      existing.replaceWith(state.wide ? buildHistoryDesktop() : buildHistoryMobile());
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  FLOW DIAGRAM (SVG) — wired to live data
+    // ════════════════════════════════════════════════════════════════════════
+    function flowDiagramSVG() {
+      var rays = '';
+      [0,60,120,180,240,300].forEach(function (a) {
+        var r = a * Math.PI / 180;
+        rays += '<line x1="' + (40 + 25 * Math.cos(r)) + '" y1="' + (58 + 25 * Math.sin(r)) +
+          '" x2="' + (40 + 32 * Math.cos(r)) + '" y2="' + (58 + 32 * Math.sin(r)) +
+          '" stroke="' + SOL + '" stroke-width="2.4" stroke-linecap="round"/>';
+      });
+      return '' +
+      '<svg width="100%" viewBox="0 0 326 158" style="display:block">' +
+        // flows
+        '<line class="flowline" id="flowlineSolar" x1="74" y1="58" x2="118" y2="58" stroke="' + SOL + '" stroke-width="3" stroke-dasharray="7,5" stroke-linecap="round"/>' +
+        '<polygon id="flowSolarArrow" points="117,52 129,58 117,64" fill="' + SOL + '"/>' +
+        '<line class="flowline grid" id="flowlineGrid" x1="252" y1="58" x2="208" y2="58" stroke="' + GRD + '" stroke-width="2.5" stroke-dasharray="7,5" stroke-linecap="round"/>' +
+        '<polygon id="flowGridArrow" points="209,52 197,58 209,64" fill="' + GRD + '"/>' +
+        // sun node
+        '<g id="flowSunNode">' +
+        '<circle cx="40" cy="58" r="34" fill="' + SOL + '" opacity="0.1"/>' +
+        '<circle cx="40" cy="58" r="22" fill="#FFD94D"/>' + rays +
+        '<circle cx="40" cy="58" r="13" fill="#FFC93D"/>' +
+        '</g>' +
+        '<text id="flowSolarVal" x="40" y="108" text-anchor="middle" fill="' + TXT + '" font-size="15" font-weight="800">— kW</text>' +
+        '<text x="40" y="124" text-anchor="middle" fill="' + MUT + '" font-size="12" font-weight="600">Solar</text>' +
+        // home node
+        '<circle cx="163" cy="58" r="42" fill="white" stroke="#E4EBEE" stroke-width="2"/>' +
+        '<circle cx="163" cy="58" r="42" fill="' + HOM + '" opacity="0.05"/>' +
+        '<g stroke="' + HOM + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(151,46)"><path d="M0 7l6-5.5L12 7"/><path d="M1.6 6v8.5h8.8V6"/><path d="M4.6 14.5V10h2.8v4.5"/></g>' +
+        '<text id="flowHomeVal" x="163" y="76" text-anchor="middle" fill="' + HOM + '" font-size="15" font-weight="800">— kW</text>' +
+        '<text x="163" y="116" text-anchor="middle" fill="' + TXT + '" font-size="13" font-weight="700">Home use</text>' +
+        // grid node
+        '<circle id="flowGridOuter" cx="286" cy="58" r="30" fill="' + GRD + '" opacity="0.1"/>' +
+        '<circle id="flowGridInner" cx="286" cy="58" r="22" fill="' + GRD + '"/>' +
+        '<path id="flowGridIcon" d="M289 47l-9 13h6l-2 11 9-13h-6z" fill="white"/>' +
+        '<text id="flowGridVal" x="286" y="108" text-anchor="middle" fill="' + TXT + '" font-size="15" font-weight="800">— kW</text>' +
+        '<text id="flowGridLabel" x="286" y="124" text-anchor="middle" fill="' + MUT + '" font-size="12" font-weight="600">Grid</text>' +
+      '</svg>';
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  BAR CHART (inline SVG) — bars render at full size immediately
+    // ════════════════════════════════════════════════════════════════════════
+    function barChartSVG(days, mode, w, h) {
+      var n = days.length || 1;
+      var mx = 1;
+      days.forEach(function (d) { mx = Math.max(mx, d.s, d.u); });
+      var labelH = 18, chartH = h - labelH, sc = (chartH - 6) / mx, slot = w / n;
+      var both = mode === 'both', gap = both ? 1.5 : 0;
+      var pad = slot * (both ? 0.16 : 0.26), avail = slot - pad * 2;
+      var bw = Math.max(1.5, both ? (avail - gap) / 2 : avail);
+      var bars = '';
+      days.forEach(function (d, i) {
+        var x0 = i * slot + pad;
+        var dateStr = d.date ? formatTooltipDate(d.date) : 'N/A';
+        var solarVal = d.s != null ? d.s : '';
+        var homeVal = d.u != null ? d.u : '';
+        if (both || mode === 'solar') {
+          var hs = Math.max(0, d.s * sc);
+          bars += '<rect class="chart-bar" data-date="' + dateStr + '" data-solar="' + solarVal + '" data-home="' + homeVal + '" x="' + x0 + '" y="' + (chartH - hs) + '" width="' + bw + '" height="' + hs + '" rx="' + Math.min(2.5, bw / 2) + '" fill="' + SOL + '"/>';
+        }
+        if (both || mode === 'home') {
+          var hu = Math.max(0, d.u * sc);
+          var x = both ? x0 + bw + gap : x0;
+          bars += '<rect class="chart-bar" data-date="' + dateStr + '" data-solar="' + solarVal + '" data-home="' + homeVal + '" x="' + x + '" y="' + (chartH - hu) + '" width="' + bw + '" height="' + hu + '" rx="' + Math.min(2.5, bw / 2) + '" fill="' + GRD + '"/>';
+        }
+      });
+      return '<svg width="' + w + '" height="' + h + '" style="display:block;overflow:visible">' + bars +
+        '<line x1="0" y1="' + (chartH + 0.5) + '" x2="' + w + '" y2="' + (chartH + 0.5) + '" stroke="#ECECEC" stroke-width="1"/>' +
+        '<text x="0" y="' + (h - 2) + '" fill="#B7C0C6" font-size="11" font-weight="600">' + n + ' days ago</text>' +
+        '<text x="' + w + '" y="' + (h - 2) + '" text-anchor="end" fill="#B7C0C6" font-size="11" font-weight="600">Today</text>' +
+      '</svg>';
+    }
+
+    // ── Chart card (range pills + filter + chart + summary tiles) ───────────
+    function buildChartCard(opts) {
+      opts = opts || {};
+      var chartH = opts.chartH || 196;
+      var mt = opts.mt == null ? 14 : opts.mt;
+      var range = '30D', mode = 'both';
+
+      var card = el('<div class="card" style="margin-top:' + mt + 'px;padding:16px 16px 14px"></div>');
+
+      var head = el('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"></div>');
+      var title = el('<div style="font-size:16px;font-weight:800;color:' + TXT + ';letter-spacing:-0.01em;white-space:nowrap">Last 30 days</div>');
+      var pills = el('<div style="display:flex;gap:3px;background:#F1F3F5;border-radius:20px;padding:3px"></div>');
+      ['7D','30D','90D'].forEach(function (t) {
+        var b = el('<button class="pillbtn">' + t + '</button>');
+        b.dataset.r = t;
+        pills.appendChild(b);
+      });
+      head.appendChild(title); head.appendChild(pills);
+
+      var filterWrap = el('<div style="margin-bottom:12px"></div>');
+      var seg = el('<div style="display:flex;gap:6px"></div>');
+      [['both','Both',TXT],['solar','Solar',SOL],['home','Home',GRD]].forEach(function (o) {
+        var b = el('<button data-m="' + o[0] + '" style="flex:1;padding:7px 0;border-radius:11px;font-family:var(--font);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.16s"></button>');
+        b._color = o[2];
+        b.innerHTML = (o[0] !== 'both' ? '<span style="width:8px;height:8px;border-radius:3px;background:' + o[2] + '"></span>' : '') + o[1];
+        seg.appendChild(b);
+      });
+      filterWrap.appendChild(seg);
+
+      var chartHolder = el('<div></div>');
+      var summary = el('<div style="display:flex;gap:8px;margin-top:14px"></div>');
+      summary.innerHTML =
+        tile('Today', 'sumToday', SOL) + tile('This month', 'sumMonth', GRD) + tile('Lifetime', 'sumLifetime', HOM);
+
+      card.appendChild(head); card.appendChild(filterWrap); card.appendChild(chartHolder); card.appendChild(summary);
+
+      function tile(label, id, color) {
+        return '<div style="flex:1;background:#F6F8FA;border-radius:14px;padding:11px 6px;text-align:center">' +
+          '<div style="font-size:11.5px;font-weight:700;color:#9AA7AE;margin-bottom:3px">' + label + '</div>' +
+          '<div id="' + id + '" style="font-size:15.5px;font-weight:800;color:' + color + '">—</div></div>';
+      }
+
+      function paintPills() {
+        Array.prototype.forEach.call(pills.children, function (b) {
+          var on = b.dataset.r === range;
+          b.style.background = on ? 'white' : 'transparent';
+          b.style.color = on ? TXT : '#9AA7AE';
+          b.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,0.12)' : 'none';
+        });
+      }
+      function paintSeg() {
+        Array.prototype.forEach.call(seg.children, function (b) {
+          var on = b.dataset.m === mode, c = b._color;
+          b.style.border = '1.5px solid ' + (on ? c : '#E6EAED');
+          b.style.background = on ? c + '15' : 'white';
+          b.style.color = on ? c : '#9AA7AE';
+        });
+      }
+      function renderChart() {
+        var n = range === '7D' ? 7 : range === '30D' ? 30 : 90;
+        title.textContent = 'Last ' + n + ' days';
+        var src = state.history.slice(-n).map(function (r) { return { s: r.solar_kwh, u: r.home_kwh, date: r.date }; });
+        if (!src.length) { for (var i = 0; i < n; i++) src.push({ s: 0, u: 0, date: null }); }
+        var w = Math.max(220, (chartHolder.clientWidth || card.clientWidth - 32) || 300);
+        chartHolder.innerHTML = barChartSVG(src, mode, w, chartH);
+      }
+
+      pills.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        range = b.dataset.r; paintPills(); renderChart();
+      });
+      seg.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        mode = b.dataset.m; paintSeg(); renderChart();
+      });
+
+      paintPills(); paintSeg();
+      // Measure container (ResizeObserver) so the chart never overflows.
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function () { renderChart(); });
+        ro.observe(chartHolder);
+      }
+      requestAnimationFrame(renderChart);
+
+      card._renderChart = renderChart;
+      card._updateSummary = function () { updateSummary(summary); };
+      return card;
+    }
+
+    // Fill the three summary tiles from history + lifetime.
+    function updateSummary(scope) {
+      var todayEl = scope.querySelector('#sumToday');
+      var monthEl = scope.querySelector('#sumMonth');
+      var lifeEl = scope.querySelector('#sumLifetime');
+      var hist = state.history;
+
+      var now = new Date();
+      var todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      var monthPrefix = todayKey.slice(0, 7);
+
+      var todayRow = hist.find(function (h) { return h.date === todayKey; });
+      var todayVal = todayRow ? todayRow.solar_kwh : 0;
+      var monthVal = hist.filter(function (h) { return h.date.slice(0, 7) === monthPrefix; })
+        .reduce(function (s, h) { return s + h.solar_kwh; }, 0);
+
+      if (todayEl) animateNum(todayEl, 0, todayVal, { decimals: 1, suffix: ' kWh' });
+      if (monthEl) animateNum(monthEl, 0, monthVal, { decimals: 0, suffix: ' kWh' });
+
+      if (lifeEl) {
+        if (state.lifetimeKwh == null) { lifeEl.textContent = '—'; }
+        else if (state.lifetimeKwh >= 1000) {
+          animateNum(lifeEl, 0, state.lifetimeKwh / 1000, { decimals: 1, suffix: ' MWh' });
+        } else {
+          animateNum(lifeEl, 0, state.lifetimeKwh, { decimals: 0, suffix: ' kWh' });
+        }
+      }
+    }
+
+    // ── Progress row ────────────────────────────────────────────────────────
+    function progressRow(color, label, id) {
+      var wrap = el('<div style="margin-bottom:13px"></div>');
+      wrap.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+          '<span style="font-size:13.5px;font-weight:700;color:#5A6B74;white-space:nowrap">' + label + '</span>' +
+          '<span id="' + id + 'Pct" style="font-size:14.5px;font-weight:800;color:' + color + '">—</span>' +
+        '</div>' +
+        '<div class="progress-track"><div id="' + id + 'Bar" class="progress-fill" style="background:' + color + '"></div></div>';
+      return wrap;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  HOME SCREEN (mobile)
+    // ════════════════════════════════════════════════════════════════════════
+    function buildHomeMobile() {
+      var root = el('<div style="padding:6px 18px 22px"></div>');
+
+      // header
+      var header = el('<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 2px 16px"></div>');
+      var now = new Date();
+      header.innerHTML =
+        '<div><div style="font-size:13px;font-weight:700;color:#8AA0AB">' + greetingFor(now) + (firstNameOf(userData.name) ? ', ' + firstNameOf(userData.name) : '') + '</div>' +
+        '<div class=\"status-text\" style=\"font-size:21px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;margin-top:1px;white-space:nowrap;min-height:26px;min-width:180px\">' + clockStr(now) + '</div></div>' +
+        avatarHTML();
+      root.appendChild(header);
+
+      // live flow card
+      var live = el('<div class="card livecard" style="padding:18px 14px 16px"></div>');
+      live.appendChild(el(
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
+          '<span class="livedot"></span>' +
+          '<span style="font-size:12px;font-weight:800;color:' + HOM + ';text-transform:uppercase;letter-spacing:0.05em">Live now</span>' +
+          '<span id="liveErr" style="margin-left:auto;display:none"></span>' +
+        '</div>'));
+      live.appendChild(el('<div class="flowHeadline" style="font-size:19px;font-weight:800;color:' + TXT + ';letter-spacing:-0.01em;margin-bottom:10px;line-height:1.15">Solar is powering your home</div>'));
+      live.appendChild(el('<div>' + flowDiagramSVG() + '</div>'));
+      root.appendChild(live);
+      root.appendChild(el('<div class="weather-row" style="margin:10px 6px 0;font-size:13px;font-weight:700;color:#5A6B74;min-height:18px"></div>'));
+
+      // power mix card
+      var mix = el('<div class="card livecard" style="padding:16px;margin-top:14px"></div>');
+      mix.appendChild(el('<div style="font-size:15px;font-weight:800;color:' + TXT + ';margin-bottom:14px">Where your power comes from</div>'));
+      mix.appendChild(progressRow(SOL, 'Solar covering usage', 'pmSolar'));
+      mix.appendChild(progressRow(GRD, 'Topped up by grid', 'pmGrid'));
+      root.appendChild(mix);
+
+      // chart card
+      var chart = buildChartCard({ chartH: 196, mt: 14 });
+      root.appendChild(chart);
+      root._chartCard = chart;
+      return root;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  HOME SCREEN (desktop)
+    // ════════════════════════════════════════════════════════════════════════
+    function buildHomeDesktop() {
+      var root = el('<div></div>');
+
+      var header = el('<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px"></div>');
+      var now = new Date();
+      header.innerHTML =
+        '<div><div style="font-size:14px;font-weight:700;color:#8AA0AB;white-space:nowrap">' + greetingFor(now) + (firstNameOf(userData.name) ? ', ' + firstNameOf(userData.name) : '') + '</div>' +
+        '<div style="font-size:28px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;margin-top:1px;white-space:nowrap">Your home, right now</div></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;background:white;padding:8px 15px;border-radius:30px;box-shadow:0 2px 8px rgba(40,80,110,0.06)">' +
+          '<span class="livedot"></span><span style="font-size:13px;font-weight:800;color:' + HOM + ';letter-spacing:0.04em">LIVE</span>' +
+          '<span style=\"width:1px;height:14px;background:#E4EAEC\"></span><span id=\"desktop-status-chip\" class=\"status-text\" style=\"font-size:13px;font-weight:700;color:' + MUT + ';min-width:180px\">' + clockStr(now) + '</span></div>';
+      root.appendChild(header);
+
+      var row = el('<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;align-items:start"></div>');
+
+      var leftCol = el('<div style="display:flex;flex-direction:column;gap:10px;min-width:0"></div>');
+      var live = el('<div class="card livecard" style="padding:22px 22px 16px"></div>');
+      live.appendChild(el(
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
+          '<span class="livedot"></span>' +
+          '<span style="font-size:12px;font-weight:800;color:' + HOM + ';text-transform:uppercase;letter-spacing:0.05em">Live now</span>' +
+          '<span id="liveErr" style="margin-left:auto;display:none"></span>' +
+        '</div>'));
+      live.appendChild(el('<div class="flowHeadline" style="font-size:21px;font-weight:800;color:' + TXT + ';letter-spacing:-0.01em;margin-bottom:12px">Solar is powering your home</div>'));
+      live.appendChild(el('<div style="max-width:470px;margin:0 auto">' + flowDiagramSVG() + '</div>'));
+      leftCol.appendChild(live);
+      leftCol.appendChild(el('<div class="weather-row" style="margin:0 4px;font-size:13px;font-weight:700;color:#5A6B74;min-height:18px"></div>'));
+      row.appendChild(leftCol);
+
+      var mix = el('<div class="card livecard" style="padding:22px;display:flex;flex-direction:column"></div>');
+      mix.appendChild(el('<div style="font-size:16px;font-weight:800;color:' + TXT + ';margin-bottom:16px">Where your power comes from</div>'));
+      mix.appendChild(progressRow(SOL, 'Solar covering usage', 'pmSolar'));
+      mix.appendChild(progressRow(GRD, 'Topped up by grid', 'pmGrid'));
+      mix.appendChild(el('<div style="flex:1;min-height:16px"></div>'));
+      var hi = el('<div style="background:' + HOM + '12;border-radius:16px;padding:16px 18px;text-align:center"></div>');
+      hi.innerHTML =
+        '<div style="font-size:34px;font-weight:800;color:' + HOM + ';letter-spacing:-0.02em;line-height:1"><span id="pmBig">0</span>%</div>' +
+        '<div style="font-size:13px;font-weight:700;color:#6B8A84;margin-top:4px">powered by your own solar right now</div>';
+      mix.appendChild(hi);
+      row.appendChild(mix);
+      root.appendChild(row);
+
+      var chart = buildChartCard({ chartH: 250, mt: 0 });
+      root.appendChild(chart);
+      root._chartCard = chart;
+      return root;
+    }
+
+    // ── Coming soon screen (History / Panels) ───────────────────────────────
+    function buildComingSoon(tab) {
+      var name = tab === 'history' ? 'History' : 'Panels';
+      var sub = tab === 'history'
+        ? 'Production & usage trends with year-on-year comparison are on the way.'
+        : 'Your live roof panel heat-map is on the way.';
+      var wrap = el('<div class="coming"></div>');
+      wrap.innerHTML =
+        '<div class="ico">' + ICONS[tab]('white', 34) + '</div>' +
+        '<h3>' + name + ' — Coming soon</h3>' +
+        '<p>' + sub + '</p>';
+      return wrap;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  PANELS SCREEN — roof mapper + live heat-map (localStorage `solar.layout.v2`)
+    // ════════════════════════════════════════════════════════════════════════
+    var P_LKEY = 'solar.layout.v2';
+    var HEAT_LO = '#FBEAC4', HEAT_HI = '#E8870E', OFFLINE_C = '#D5DDE2', PENDING_C = '#EAEEF0';
+    var P_LAYOUT_VERSION = 2;          // schema version stored in `solar.layout.v2`
+    var STRINGS = [['A','#F5A623'],['B','#4BA3C7'],['C','#2E9E8F'],['D','#9B6DD6']];
+    var CELL_TX =
+      'linear-gradient(rgba(255,255,255,0.32) 1px, transparent 1px),' +
+      'linear-gradient(90deg, rgba(255,255,255,0.32) 1px, transparent 1px)';
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+      });
+    }
+    function aspectOf(orient) { return orient === 'portrait' ? '1 / 1.4' : '1.4 / 1'; }
+
+    // ── Automatic first layout: one roof section holding every inverter the
+    //    gateway reports, in index order. Rearrange it with Edit layout.
+    function autoLayout(inverters) {
+      var idxs = inverters.map(function (row) { return Number(row.inverter_index != null ? row.inverter_index : row.index); })
+        .filter(function (n) { return isFinite(n); })
+        .sort(function (a, b) { return a - b; });
+      var cols = Math.max(1, Math.min(8, Math.ceil(Math.sqrt(idxs.length))));
+      var rows = Math.max(1, Math.ceil(idxs.length / cols));
+      var sec = { name: 'My panels', s: 0, orient: 'portrait', rows: rows, cols: cols, cells: {} };
+      idxs.forEach(function (idx, i) { sec.cells[Math.floor(i / cols) + '-' + (i % cols)] = { idx: idx }; });
+      return { version: 2, sections: [sec] };
+    }
+
+    function loadLayout() {
+      try {
+        var raw = localStorage.getItem(P_LKEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    // Schema + version guard. A stored layout is only compatible when it is the
+    // current version AND its cells carry the inverter mapping (the `idx` field that
+    // holds inverter_index, or a `dead` marker). Anything older / foreign / malformed
+    // is treated as absent so the documented default is applied instead of rendering
+    // an incompatible shape. This is what lets us pre-populate defaults safely without
+    // clobbering a valid user customization.
+    function validLayout(p) {
+      if (!p || typeof p !== 'object') return false;
+      if (p.version !== P_LAYOUT_VERSION) return false;
+      if (!Array.isArray(p.sections) || !p.sections.length) return false;
+      var sawMapping = false;
+      for (var i = 0; i < p.sections.length; i++) {
+        var sec = p.sections[i];
+        if (!sec || typeof sec.cells !== 'object' || sec.cells === null) return false;
+        var keys = Object.keys(sec.cells);
+        for (var j = 0; j < keys.length; j++) {
+          var cell = sec.cells[keys[j]];
+          if (!cell) continue;
+          if (cell.dead || ('idx' in cell) || ('inverter_index' in cell)) sawMapping = true;
+        }
+      }
+      return sawMapping;
+    }
+    function loadValidLayout() { var p = loadLayout(); return validLayout(p) ? p : null; }
+    function saveLayoutLS(l) { try { localStorage.setItem(P_LKEY, JSON.stringify(l)); } catch (e) {} }
+    function clearLayoutLS() { try { localStorage.removeItem(P_LKEY); } catch (e) {} }
+
+    // ── Color interpolation (heat-map) ──
+    function hx(h) { h = h.replace('#',''); return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+    function lerpColor(a, b, t) {
+      t = Math.max(0, Math.min(1, t));
+      var A = hx(a), B = hx(b);
+      return 'rgb(' + Math.round(A[0]+(B[0]-A[0])*t) + ',' + Math.round(A[1]+(B[1]-A[1])*t) + ',' + Math.round(A[2]+(B[2]-A[2])*t) + ')';
+    }
+    function heatColor(kw, maxKw) { return (maxKw <= 0) ? HEAT_LO : lerpColor(HEAT_LO, HEAT_HI, kw / maxKw); }
+
+    // ── Telemetry helpers ──
+    function teleMap() {
+      var m = {};
+      state.inverters.forEach(function (row) {
+        var k = (row.inverter_index != null) ? row.inverter_index : row.index;
+        if (k != null) m[k] = row;
+      });
+      return m;
+    }
+    // Resolve one layout cell to a normalized panel state. Missing API data or the
+    // dead panel resolve to an offline/unknown state rather than throwing.
+    function stateOf(cell, tele, scale, noData) {
+      if (!cell) return null;
+      // A cell marked dead is ALWAYS offline regardless of API state.
+      if (cell.dead) return { sn: cell.sn || '—', offline: true, hasData: false, kw: 0, kwh: null, status: 'offline' };
+      // Pending / empty API: don't paint cells as offline (that's misleading) — mark
+      // them "pending" so the grid shows a neutral "syncing" state, not false outages.
+      if (noData) {
+        var prow = (cell.idx != null) ? tele[cell.idx] : null;
+        return { sn: (prow && prow.sn) ? prow.sn : '—', offline: false, pending: true, hasData: false, kw: 0, kwh: null, status: 'pending' };
+      }
+      var row = (cell.idx != null) ? tele[cell.idx] : null;
+      if (!row) return { sn: cell.sn || '—', offline: true, hasData: false, kw: 0, kwh: null, status: 'offline' };
+      var offline = !!row.is_offline;
+      var kw = (row.p_mppt1_kw != null) ? Number(row.p_mppt1_kw) : 0;
+      var status = offline ? 'offline' : (scale > 0 && kw / scale < 0.33) ? 'low' : 'ok';
+      return { sn: row.sn || '—', offline: offline, hasData: true, kw: kw,
+               kwh: (row.ltea3ph_kwh != null) ? Number(row.ltea3ph_kwh) : null, status: status };
+    }
+    function eachCell(sec, fn) {
+      for (var i = 0; i < sec.rows * sec.cols; i++) {
+        var r = Math.floor(i / sec.cols), c = i % sec.cols, key = r + '-' + c;
+        if (sec.cells[key]) fn(key, sec.cells[key], r, c);
+      }
+    }
+    function cellsInBounds(sec) { var n = 0; eachCell(sec, function () { n++; }); return n; }
+    // Heat-map interpolation scale = the 95th-percentile of active panel outputs.
+    // We deliberately exclude the top ~5% (outliers) from the scale so a couple of
+    // unusually high panels don't flatten the color range for everyone else; any panel
+    // at/above the p95 simply clamps to the hottest color. This is relative to the
+    // CURRENT dataset on every render — never a fixed threshold.
+    function computeScale(tele) {
+      var outs = [];
+      if (!panel.layout) return 0;
+      panel.layout.sections.forEach(function (sec) {
+        eachCell(sec, function (key, cell) {
+          if (cell.dead || cell.idx == null) return;
+          var row = tele[cell.idx];
+          if (row && !row.is_offline && row.p_mppt1_kw != null) outs.push(Number(row.p_mppt1_kw));
+        });
+      });
+      if (!outs.length) return 0;
+      outs.sort(function (a, b) { return a - b; });
+      var idx = Math.ceil(0.95 * outs.length) - 1;
+      if (idx < 0) idx = 0;
+      if (idx >= outs.length) idx = outs.length - 1;
+      var p95 = outs[idx];
+      return p95 > 0 ? p95 : outs[outs.length - 1];
+    }
+
+    // ── Heat-map view markup ──
+    function titleRowHTML() {
+      return '<div style="display:flex;align-items:center;justify-content:space-between;position:relative;margin:' + (panel._wide ? '0 0 6px' : '8px 2px 14px') + '">' +
+        '<div style="font-size:' + (panel._wide ? 28 : 26) + 'px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em">Panels</div>' +
+        '<button data-act="gear" style="width:38px;height:38px;border-radius:11px;border:1px solid ' + '#E6EAED' + ';background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(40,80,110,0.06)">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6B74" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-linecap="round"/></svg>' +
+        '</button>' +
+        (panel.menu
+          ? '<div data-act="closemenu" style="position:fixed;inset:0;z-index:20"></div>' +
+            '<div style="position:absolute;top:44px;right:0;background:white;border-radius:14px;box-shadow:0 8px 28px rgba(30,58,74,0.18);padding:6px;z-index:21;width:168px">' +
+              '<button data-act="edit" class="menuitem" style="display:block;width:100%;text-align:left;background:transparent;border:none;font-family:var(--font);font-size:14px;font-weight:700;color:' + TXT + ';padding:10px 12px;border-radius:9px;cursor:pointer">Edit layout</button>' +
+              '<button data-act="reset" style="display:block;width:100%;text-align:left;background:transparent;border:none;font-family:var(--font);font-size:14px;font-weight:700;color:#D0533B;padding:10px 12px;border-radius:9px;cursor:pointer">Reset layout</button>' +
+            '</div>'
+          : '') +
+      '</div>';
+    }
+
+    // status: 'ok' (live data), 'pending' (first fetch in flight), 'empty' (loaded but no readings).
+    function producingHTML(active, total, status) {
+      var big, note = '', badgeBg, badgeFg;
+      if (status === 'pending') {
+        big = '<div style="font-size:24px;font-weight:800;color:#9AA7AE;letter-spacing:-0.01em;line-height:1.2;display:flex;align-items:center;gap:9px"><span class="livedot" style="background:#9AA7AE"></span>Syncing…</div>';
+        note = '<div style="font-size:12px;font-weight:600;color:#9AA7AE;margin-top:10px">Fetching live panel data…</div>';
+        badgeBg = '#EEF1F3'; badgeFg = '#9AA7AE';
+      } else if (status === 'empty') {
+        big = '<div style="font-size:22px;font-weight:800;color:#9AA7AE;letter-spacing:-0.01em;line-height:1.2">No data available</div>';
+        note = '<div style="display:flex;align-items:center;gap:8px;margin-top:11px"><span class="errbadge"><span class="edot"></span>Retrying…</span><span style="font-size:12px;font-weight:600;color:#9AA7AE">No panel readings yet</span></div>';
+        badgeBg = '#EEF1F3'; badgeFg = '#9AA7AE';
+      } else {
+        big = '<div style="font-size:36px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;line-height:1.1">' +
+          '<span id="pnlNow">0.0</span><span style="font-size:18px;font-weight:700;color:#9AA7AE;margin-left:4px">kW</span></div>';
+        badgeBg = HOM + '15'; badgeFg = HOM;
+      }
+      return '<div class="card" style="padding:18px 16px">' +
+        '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px">' +
+          '<span style="font-size:13px;font-weight:700;color:#8AA0AB;white-space:nowrap">Producing now</span>' +
+          '<span style="font-size:12px;font-weight:800;color:' + badgeFg + ';background:' + badgeBg + ';padding:3px 9px;border-radius:10px;white-space:nowrap">' + active + '/' + total + ' active</span>' +
+        '</div>' + big + note +
+      '</div>';
+    }
+
+    function legendHTML() {
+      return '<div class="card" style="padding:12px 16px;display:flex;align-items:center;gap:8px">' +
+        '<span style="font-size:12px;font-weight:700;color:#9AA7AE">Low</span>' +
+        '<div style="flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,' + HEAT_LO + ',' + HEAT_HI + ')"></div>' +
+        '<span style="font-size:12px;font-weight:700;color:#9AA7AE">High</span>' +
+        '<span style="display:flex;align-items:center;gap:4px;margin-left:4px"><span style="width:11px;height:11px;border-radius:3px;background:' + OFFLINE_C + '"></span><span style="font-size:12px;font-weight:700;color:#9AA7AE">Offline</span></span>' +
+      '</div>';
+    }
+
+    function detailHTML(tele, scale, noData) {
+      var empty = '<div class="card" style="padding:16px"><div style="text-align:center;font-size:14px;font-weight:700;color:#AEB9BF;padding:6px 0">Tap a panel to see its details</div></div>';
+      if (!panel.sel) return empty;
+      var sec = panel.layout.sections[panel.sel.si];
+      if (!sec) return empty;
+      var cell = sec.cells[panel.sel.key];
+      if (!cell) return empty;
+      var p = panel.sel.key.split('-'); var r = +p[0], c = +p[1];
+      var st = stateOf(cell, tele, scale, noData);
+      var swatch = st.pending ? PENDING_C : st.offline ? OFFLINE_C : heatColor(st.kw, scale);
+      var statusText = st.status === 'pending' ? 'Syncing…' : st.status === 'offline' ? 'Offline' : st.status === 'low' ? 'Low output' : 'Normal';
+      var statusFg = st.status === 'pending' ? '#8A97A0' : st.status === 'offline' ? '#D0533B' : st.status === 'low' ? '#C26A2E' : HOM;
+      var statusBgC = st.status === 'pending' ? '#8A97A0' : st.status === 'offline' ? '#D0533B' : st.status === 'low' ? '#E8804A' : HOM;
+      var kwTxt = st.hasData ? st.kw.toFixed(2) : '—';
+      var kwhTxt = (st.kwh != null) ? st.kwh.toLocaleString('en-US', { maximumFractionDigits: 1 }) : '—';
+      return '<div class="card" style="padding:16px">' +
+        '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">' +
+          '<div style="width:46px;height:58px;border-radius:8px;flex-shrink:0;background-color:' + swatch + ';background-image:' + CELL_TX + ';background-size:100% 50%, 50% 100%;border:1.5px solid rgba(255,255,255,0.6)"></div>' +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="font-size:17px;font-weight:800;color:' + TXT + ';word-break:break-all">' + escHtml(st.sn) + '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:#9AA7AE;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(sec.name) + ' &middot; String ' + STRINGS[sec.s][0] + ' &middot; R' + (r + 1) + 'C' + (c + 1) + '</div>' +
+          '</div>' +
+          '<span style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:10px;white-space:nowrap;background:' + statusBgC + '18;color:' + statusFg + '">' + statusText + '</span>' +
+        '</div>' +
+        '<div style="display:flex">' +
+          '<div style="flex:1;text-align:center"><div style="font-size:22px;font-weight:800;color:' + (st.hasData ? SOL : '#9AA7AE') + ';letter-spacing:-0.02em">' + kwTxt + '<span style="font-size:12px;color:#9AA7AE;margin-left:2px">kW</span></div><div style="font-size:12px;font-weight:700;color:#9AA7AE;margin-top:1px">Current</div></div>' +
+          '<div style="width:1px;height:36px;background:#EEF1F3"></div>' +
+          '<div style="flex:1;text-align:center"><div style="font-size:22px;font-weight:800;color:' + GRD + ';letter-spacing:-0.02em">' + kwhTxt + '<span style="font-size:12px;color:#9AA7AE;margin-left:2px">kWh</span></div><div style="font-size:12px;font-weight:700;color:#9AA7AE;margin-top:1px">Lifetime</div></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function sectionMapHTML(sec, si, tele, scale, noData) {
+      var col = STRINGS[sec.s][1], label = STRINGS[sec.s][0], count = cellsInBounds(sec);
+      var cells = '';
+      for (var i = 0; i < sec.rows * sec.cols; i++) {
+        var r = Math.floor(i / sec.cols), c = i % sec.cols, key = r + '-' + c, cell = sec.cells[key];
+        if (!cell) { cells += '<div style="aspect-ratio:' + aspectOf(sec.orient) + '"></div>'; continue; }
+        var st = stateOf(cell, tele, scale, noData);
+        var on = panel.sel && panel.sel.si === si && panel.sel.key === key;
+        var bg = st.pending ? PENDING_C : st.offline ? OFFLINE_C : heatColor(st.kw, scale);
+        cells += '<button data-act="sel" data-si="' + si + '" data-key="' + key + '" ' +
+          'style="position:relative;aspect-ratio:' + aspectOf(sec.orient) + ';border-radius:6px;cursor:pointer;padding:0;background-color:' + bg + ';background-image:' + CELL_TX + ';background-size:100% 50%, 50% 100%;' +
+          'border:' + (on ? '2.5px solid ' + TXT : '1.5px solid rgba(255,255,255,0.55)') + ';transform:' + (on ? 'scale(1.08)' : 'none') + ';box-shadow:' + (on ? '0 5px 14px rgba(30,58,74,0.28)' : '0 1px 2px rgba(0,0,0,0.06)') + ';z-index:' + (on ? 2 : 1) + ';transition:transform 0.12s,box-shadow 0.12s">' +
+          (st.offline ? '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5A6B74;font-weight:800">!</span>' : '') +
+          '</button>';
+      }
+      return '<div class="card" style="padding:14px">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
+          '<span style="width:10px;height:10px;border-radius:3px;background:' + col + ';flex-shrink:0"></span>' +
+          '<span style="font-size:15px;font-weight:800;color:' + TXT + ';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(sec.name) + '</span>' +
+          '<span style="font-size:12px;font-weight:700;color:' + MUT + ';white-space:nowrap">String ' + label + ' &middot; ' + count + '</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + sec.cols + ',1fr);gap:5px">' + cells + '</div>' +
+      '</div>';
+    }
+
+    function mapHTML() {
+      var tele = teleMap();
+      // Pending = first telemetry fetch still in flight; Empty = loaded but no readings.
+      // Either way the grid renders a clear "Syncing…" / "No data available" state
+      // rather than silently painting every panel as offline.
+      var pending = !state.invLoaded;
+      var empty = state.invLoaded && state.inverters.length === 0;
+      var noData = pending || empty;
+      var scale = computeScale(tele);
+      var all = [];
+      panel.layout.sections.forEach(function (sec) { eachCell(sec, function (key, cell) { all.push(stateOf(cell, tele, scale, noData)); }); });
+      var total = all.length;
+      var active = noData ? 0 : all.filter(function (s) { return !s.offline; }).length;
+      panel._nowKw = noData ? 0 : all.reduce(function (a, s) { return a + (s.offline ? 0 : s.kw); }, 0);
+
+      var status = pending ? 'pending' : empty ? 'empty' : 'ok';
+      var sections = '';
+      panel.layout.sections.forEach(function (sec, si) { sections += sectionMapHTML(sec, si, tele, scale, noData); });
+
+      if (panel._wide) {
+        return titleRowHTML() +
+          '<div style="display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start;margin-top:6px">' +
+            '<div style="display:flex;flex-direction:column;gap:14px;position:sticky;top:8px">' + producingHTML(active, total, status) + legendHTML() + detailHTML(tele, scale, noData) + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(238px, 1fr));gap:14px;align-items:start">' + sections + '</div>' +
+          '</div>';
+      }
+      return titleRowHTML() + producingHTML(active, total, status) +
+        '<div style="display:flex;flex-direction:column;gap:14px;margin-top:14px">' + sections + '</div>' +
+        '<div style="margin-top:14px">' + legendHTML() + '</div>' +
+        '<div style="margin-top:14px">' + detailHTML(tele, scale, noData) + '</div>';
+    }
+
+    // ── Editor view markup ──
+    function dimCtlHTML(label, value, si, dim) {
+      return '<div style="flex:1;display:flex;align-items:center;justify-content:space-between;background:#F6F8FA;border-radius:11px;padding:6px 8px">' +
+        '<span style="font-size:13px;font-weight:700;color:' + MUT + '">' + label + '</span>' +
+        '<div style="display:flex;align-items:center;gap:8px">' +
+          '<button data-act="dim" data-si="' + si + '" data-dim="' + dim + '" data-d="-1" style="width:26px;height:26px;border-radius:8px;border:1px solid #E6EAED;background:white;color:' + TXT + ';font-size:16px;font-weight:800;cursor:pointer;line-height:1">&#8722;</button>' +
+          '<span style="font-size:15px;font-weight:800;color:' + TXT + ';min-width:16px;text-align:center">' + value + '</span>' +
+          '<button data-act="dim" data-si="' + si + '" data-dim="' + dim + '" data-d="1" style="width:26px;height:26px;border-radius:8px;border:1px solid #E6EAED;background:white;color:' + TXT + ';font-size:16px;font-weight:800;cursor:pointer;line-height:1">+</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function sectionEditHTML(sec, si) {
+      var col = STRINGS[sec.s][1], count = cellsInBounds(sec), canRemove = panel.editBuf.length > 1;
+      var chips = '';
+      STRINGS.forEach(function (s, i) {
+        var sel = sec.s === i;
+        chips += '<button data-act="str" data-si="' + si + '" data-s="' + i + '" style="width:26px;height:26px;border-radius:8px;border:2px solid ' + (sel ? s[1] : '#E6EAED') + ';background:' + (sel ? s[1] + '1c' : 'white') + ';color:' + (sel ? s[1] : '#9AA7AE') + ';font-weight:800;font-size:12px;cursor:pointer;font-family:var(--font)">' + s[0] + '</button>';
+      });
+      var cells = '';
+      for (var i = 0; i < sec.rows * sec.cols; i++) {
+        var r = Math.floor(i / sec.cols), c = i % sec.cols, key = r + '-' + c, on = !!sec.cells[key];
+        cells += '<button data-act="toggle" data-si="' + si + '" data-key="' + key + '" style="aspect-ratio:' + aspectOf(sec.orient) + ';border-radius:6px;cursor:pointer;padding:0;background-color:' + (on ? col + '26' : 'transparent') + ';background-image:' + (on ? CELL_TX : 'none') + ';background-size:100% 50%, 50% 100%;border:' + (on ? '2px solid ' + col : '1.5px dashed #C2CED4') + '"></button>';
+      }
+      return '<div class="card" style="padding:14px">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">' +
+          '<input data-act="name" data-si="' + si + '" value="' + escHtml(sec.name) + '" maxlength="22" style="flex:1;min-width:0;border:1.5px solid #E6EAED;border-radius:10px;padding:8px 10px;font-family:var(--font);font-size:15px;font-weight:800;color:' + TXT + '" />' +
+          (canRemove ? '<button data-act="delsec" data-si="' + si + '" style="width:32px;height:32px;border-radius:10px;border:none;background:#FBEDEA;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C0533B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : '') +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px">' +
+          '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;font-weight:700;color:' + MUT + '">String</span>' + chips + '</div>' +
+          '<button data-act="orient" data-si="' + si + '" style="padding:6px 10px;border-radius:13px;border:1.5px solid #E6EAED;background:white;font-family:var(--font);font-size:13px;font-weight:700;color:' + TXT + ';cursor:pointer;white-space:nowrap">' + (sec.orient === 'portrait' ? 'Portrait' : 'Landscape') + '</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;margin-bottom:12px">' + dimCtlHTML('Rows', sec.rows, si, 'rows') + dimCtlHTML('Cols', sec.cols, si, 'cols') + '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + sec.cols + ',1fr);gap:5px">' + cells + '</div>' +
+        '<div style="font-size:13px;font-weight:700;color:' + MUT + ';margin-top:10px">' + count + ' panel' + (count === 1 ? '' : 's') + ' &middot; tap to remove</div>' +
+      '</div>';
+    }
+
+    function editorHTML() {
+      var wide = panel._wide;
+      var total = panel.editBuf.reduce(function (a, s) { return a + cellsInBounds(s); }, 0);
+      var secs = '';
+      panel.editBuf.forEach(function (sec, si) { secs += sectionEditHTML(sec, si); });
+      var hasSaved = !!panel.layout;
+      return '<div style="font-size:' + (wide ? 28 : 26) + 'px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em;margin:' + (wide ? '0 0 2px' : '8px 2px 2px') + '">' + escHtml(panel.editTitle) + '</div>' +
+        '<div style="font-size:14px;font-weight:600;color:#8AA0AB;margin:0 2px 16px;line-height:1.35">Add a section for each roof face or bracket. Size its grid, then tap any cell to remove a panel. New panels are matched to inverters in order; tap a panel on the map to see its serial number.</div>' +
+        '<div style="' + (wide ? 'display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start' : 'display:flex;flex-direction:column;gap:12px') + '">' + secs + '</div>' +
+        '<button data-act="addsec" style="width:100%;margin-top:' + (wide ? 16 : 12) + 'px;border:1.5px dashed #C2CED4;background:transparent;color:' + MUT + ';border-radius:13px;padding:12px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">+ Add roof section</button>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px">' +
+          '<span style="font-size:14px;font-weight:800;color:' + TXT + '">' + total + ' panel' + (total === 1 ? '' : 's') + ' total</span>' +
+          '<div style="display:flex;gap:8px">' +
+            (hasSaved ? '<button data-act="cancel" style="padding:11px 14px;border-radius:13px;border:1.5px solid #E6EAED;background:white;font-family:var(--font);font-size:14.5px;font-weight:800;color:' + TXT + ';cursor:pointer">Cancel</button>' : '') +
+            '<button data-act="save" ' + (total > 0 ? '' : 'disabled') + ' style="padding:11px 22px;border-radius:13px;border:none;cursor:' + (total > 0 ? 'pointer' : 'default') + ';background:' + (total > 0 ? SOL : '#E6EAED') + ';color:' + (total > 0 ? 'white' : '#AEB9BF') + ';font-weight:800;font-size:14.5px;font-family:var(--font);white-space:nowrap;box-shadow:' + (total > 0 ? '0 4px 12px rgba(245,166,35,0.3)' : 'none') + '">Save layout</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // ── Render into the mounted container ──
+    function renderPanels() {
+      var c = panel._container;
+      if (!c) return;
+      if (panel.editing) { c.innerHTML = editorHTML(); return; }
+      if (!panel.layout) { c.innerHTML = ''; return; }
+      c.innerHTML = mapHTML();
+      var nowEl = c.querySelector('#pnlNow');
+      if (nowEl) { animateNum(nowEl, panel.prevNowKw, panel._nowKw, { decimals: 1 }); panel.prevNowKw = panel._nowKw; }
+      else { panel.prevNowKw = 0; }   // syncing / no-data: next count-up starts from 0
+    }
+
+    // ── Editor mutations ──
+    function newSection(blank) {
+      var i = panel.editBuf ? panel.editBuf.length : 0;
+      var cells = {};
+      for (var r = 0; r < 3; r++) for (var col = 0; col < 3; col++) cells[r + '-' + col] = { idx: null };
+      return { name: blank ? 'Main roof' : 'Section ' + (i + 1), s: i % STRINGS.length, orient: 'portrait', rows: 3, cols: 3, cells: cells };
+    }
+
+    function saveEditor() {
+      var out = [];
+      panel.editBuf.forEach(function (sec) {
+        var cells = {};
+        eachCell(sec, function (key, cell) { cells[key] = cell; });
+        if (Object.keys(cells).length) out.push({ name: sec.name, s: sec.s, orient: sec.orient, rows: sec.rows, cols: sec.cols, cells: cells });
+      });
+      if (!out.length) return;
+      // Cells without an inverter get the unused inverters in index order,
+      // section by section, left to right and top to bottom.
+      var used = {};
+      out.forEach(function (sec) { eachCell(sec, function (k, cell) { if (cell.idx != null) used[cell.idx] = true; }); });
+      var free = state.inverters.map(function (row) { return Number(row.inverter_index != null ? row.inverter_index : row.index); })
+        .filter(function (n) { return isFinite(n) && !used[n]; })
+        .sort(function (a, b) { return a - b; });
+      out.forEach(function (sec) { eachCell(sec, function (k, cell) { if (cell.idx == null && !cell.dead && free.length) cell.idx = free.shift(); }); });
+      panel.layout = { version: 2, sections: out };
+      saveLayoutLS(panel.layout);
+      panel.editing = false;
+      panel.editBuf = null;
+      panel.sel = null;
+      renderPanels();
+      loadInverters();
+    }
+
+    // ── Confirmation dialog ──
+    function showConfirm(title, body, confirmLabel, onYes) {
+      var scrim = el('<div style="position:fixed;inset:0;z-index:1000;background:rgba(20,30,38,0.42)"></div>');
+      var box = el('<div style="position:fixed;z-index:1001;top:50%;left:50%;transform:translate(-50%,-50%);width:min(330px,calc(100vw - 36px));background:white;border-radius:18px;padding:22px;box-shadow:0 24px 64px rgba(30,58,74,0.4);font-family:var(--font)"></div>');
+      box.innerHTML =
+        '<div style="font-size:17px;font-weight:800;color:' + TXT + ';margin-bottom:8px">' + escHtml(title) + '</div>' +
+        '<div style="font-size:14px;font-weight:600;color:' + MUT + ';line-height:1.5;margin-bottom:18px">' + escHtml(body) + '</div>' +
+        '<div style="display:flex;gap:10px;justify-content:flex-end">' +
+          '<button data-c="no" style="padding:9px 16px;border-radius:12px;border:1.5px solid #E6EAED;background:white;font-family:var(--font);font-size:14px;font-weight:800;color:' + TXT + ';cursor:pointer">Cancel</button>' +
+          '<button data-c="yes" style="padding:9px 16px;border-radius:12px;border:none;background:#D0533B;color:white;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">' + escHtml(confirmLabel) + '</button>' +
+        '</div>';
+      function close() { scrim.remove(); box.remove(); }
+      scrim.addEventListener('click', close);
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.c === 'yes') onYes();
+        close();
+      });
+      document.body.appendChild(scrim);
+      document.body.appendChild(box);
+    }
+
+    function showSettings() {
+      state.settingsDraftName = userData.name || '';
+      state.settingsOpen = true;
+      renderShell();
+    }
+    function closeSettings() {
+      state.settingsOpen = false;
+      state.settingsDraftName = userData.name || '';
+      renderShell();
+    }
+    function saveSettings() {
+      var name = String(state.settingsDraftName || '').trim() || '';
+      saveSavedName(name);
+      syncUserName(name);
+      state.settingsOpen = false;
+      renderShell();
+    }
+    function settingsModalHTML() {
+      if (!state.settingsOpen) return '';
+      return '' +
+        '<div data-act="settings-close" style="position:fixed;inset:0;background:rgba(20,30,38,0.35);z-index:999"></div>' +
+        '<div style="position:fixed;z-index:1000;top:0;left:0;bottom:0;width:min(360px,calc(100vw - 56px));background:white;box-shadow:24px 0 64px rgba(30,58,74,0.22);display:flex;flex-direction:column;padding:22px 18px 18px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
+            '<div style="font-size:22px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em">Settings</div>' +
+            '<button data-act="settings-close" style="width:34px;height:34px;border-radius:10px;border:1px solid #E6EAED;background:white;cursor:pointer;font-family:var(--font);font-size:20px;line-height:1;color:' + TXT + '">×</button>' +
+          '</div>' +
+          '<div style="font-size:14px;font-weight:700;color:#8A97A0;margin-bottom:8px">Your name</div>' +
+          '<input data-act="settings-name" value="' + escHtml(state.settingsDraftName || '') + '" maxlength="40" style="width:100%;border:1.5px solid #E6EAED;border-radius:12px;padding:12px 13px;font-family:var(--font);font-size:15px;font-weight:800;color:' + TXT + ';outline:none" />' +
+          '<div style="margin-top:auto;display:flex;gap:10px;padding-top:18px">' +
+            '<button data-act="settings-close" style="flex:1;padding:12px 14px;border-radius:13px;border:1.5px solid #E6EAED;background:white;font-family:var(--font);font-size:14.5px;font-weight:800;color:' + TXT + ';cursor:pointer">Cancel</button>' +
+            '<button data-act="settings-save" style="flex:1;padding:12px 14px;border-radius:13px;border:none;background:' + SOL + ';color:white;font-family:var(--font);font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(245,166,35,0.3)">Save</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // ── Event delegation (attached once per mounted container) ──
+    function onPanelClick(e) {
+      var t = e.target.closest('[data-act]');
+      if (!t) return;
+      var act = t.dataset.act;
+      var si = t.dataset.si != null ? +t.dataset.si : null;
+
+      if (act === 'gear') { panel.menu = !panel.menu; renderPanels(); return; }
+      if (act === 'closemenu') { panel.menu = false; renderPanels(); return; }
+      if (act === 'edit') {
+        panel.menu = false;
+        panel.editBuf = JSON.parse(JSON.stringify(panel.layout.sections));
+        panel.editTitle = 'Edit layout';
+        panel.editing = true;
+        renderPanels();
+        return;
+      }
+      if (act === 'reset') {
+        panel.menu = false;
+        showConfirm('Reset layout?', 'This clears your saved roof layout and returns to setup.', 'Reset', function () {
+          clearLayoutLS();
+          panel.layout = null;
+          panel.sel = null;
+          panel.editBuf = [newSection(true)];
+          panel.editTitle = 'Set up your panels';
+          panel.editing = true;
+          panel.autoSetup = false;
+          renderPanels();
+        });
+        return;
+      }
+      if (act === 'sel') {
+        var key = t.dataset.key;
+        if (panel.sel && panel.sel.si === si && panel.sel.key === key) panel.sel = null;
+        else panel.sel = { si: si, key: key };
+        renderPanels();
+        return;
+      }
+      if (act === 'str') { panel.editBuf[si].s = +t.dataset.s; renderPanels(); return; }
+      if (act === 'orient') { panel.editBuf[si].orient = panel.editBuf[si].orient === 'portrait' ? 'landscape' : 'portrait'; renderPanels(); return; }
+      if (act === 'dim') {
+        var dim = t.dataset.dim, d = +t.dataset.d;
+        panel.editBuf[si][dim] = Math.max(1, Math.min(8, panel.editBuf[si][dim] + d));
+        renderPanels();
+        return;
+      }
+      if (act === 'delsec') { panel.editBuf = panel.editBuf.filter(function (_, j) { return j !== si; }); renderPanels(); return; }
+      if (act === 'addsec') { panel.editBuf.push(newSection(false)); renderPanels(); return; }
+      if (act === 'toggle') {
+        var k = t.dataset.key, sec = panel.editBuf[si];
+        if (sec.cells[k]) {
+          // Removing an existing panel — confirm to prevent accidental deletion.
+          showConfirm('Remove this panel?', 'This panel will be taken out of the layout. Tap the empty cell to add it back.', 'Remove', function () {
+            delete panel.editBuf[si].cells[k];
+            renderPanels();
+          });
+        } else {
+          sec.cells[k] = { idx: null };
+          renderPanels();
+        }
+        return;
+      }
+      if (act === 'save') { saveEditor(); return; }
+      if (act === 'cancel') { panel.editing = false; panel.editBuf = null; renderPanels(); return; }
+    }
+
+    function onPanelInput(e) {
+      var t = e.target.closest('[data-act="name"]');
+      if (!t) return;
+      var si = +t.dataset.si;
+      if (panel.editBuf && panel.editBuf[si]) panel.editBuf[si].name = t.value;  // no re-render → keep caret
+    }
+
+    // ── Build the Panels screen (called on every (re)mount) ──
+    function buildPanels(wide) {
+      panel.layout = loadValidLayout();
+      if (!panel.layout && !panel.editing && state.inverters.length) {
+        panel.layout = autoLayout(state.inverters);
+        saveLayoutLS(panel.layout);
+      }
+      if (!panel.layout && !panel.editing) {
+        // No saved layout (e.g. after a reset earlier this session) → setup editor.
+        panel.editing = true;
+        panel.editBuf = [newSection(true)];
+        panel.editTitle = 'Set up your panels';
+        panel.autoSetup = true;   // opened only because no data had arrived yet
+      }
+      var container = el('<div style="' + (wide ? '' : 'padding:6px 18px 22px') + '"></div>');
+      panel._container = container;
+      panel._wide = wide;
+      container.addEventListener('click', onPanelClick);
+      container.addEventListener('input', onPanelInput);
+      renderPanels();
+      loadInverters();   // refresh telemetry (fire-and-forget; re-renders on arrival)
+      return container;
+    }
+
+    // ── Build the active screen for a tab ──────────────────────────────────
+    function buildScreen(tab) {
+      if (tab === 'home') return state.wide ? buildHomeDesktop() : buildHomeMobile();
+      if (tab === 'panels') return buildPanels(state.wide);
+      if (tab === 'history') return state.wide ? buildHistoryDesktop() : buildHistoryMobile();
+      return buildComingSoon(tab);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  SHELL MOUNTING
+    // ════════════════════════════════════════════════════════════════════════
+    var root = document.getElementById('root');
+
+    function mountShell() {
+      root.innerHTML = '';
+      prevLive = null; // re-run count-ups from 0 on (re)mount
+      if (state.wide) mountDesktop(); else mountMobile();
+      if (!root._shellBound) {
+        root.addEventListener('click', onShellClick);
+        root.addEventListener('input', onShellInput);
+        root._shellBound = true;
+      }
+      applyData(true);
+      if (state.settingsOpen) {
+        var modalWrap = el('<div></div>');
+        modalWrap.innerHTML = settingsModalHTML();
+        root.appendChild(modalWrap);
+        var input = root.querySelector('[data-act="settings-name"]');
+        if (input) input.focus();
+      }
+    }
+
+    function navButtonsMobile(active) {
+      var nav = el('<div class="bottomnav"></div>');
+      [['home','Home'],['history','History'],['panels','Panels']].forEach(function (it) {
+        var on = active === it[0], c = on ? SOL : '#9DAAB2';
+        var b = el('<button class="navbtn" style="color:' + c + '"></button>');
+        b.innerHTML = ICONS[it[0]](c, 25) + '<span style="font-weight:' + (on ? 800 : 600) + ';color:' + c + '">' + it[1] + '</span>';
+        b.addEventListener('click', function () { switchTab(it[0]); });
+        nav.appendChild(b);
+      });
+      nav.appendChild(el('<div class="homeind"></div>'));
+      return nav;
+    }
+
+    function mountMobile() {
+      var stage = el('<div class="stage"></div>');
+      var phone = el('<div class="phone"></div>');
+
+      var sb = el('<div class="statusbar"><span class="status-text" style="min-width:180px">' + clockStr(new Date()) + '</span><div class="island"></div></div>');
+      sb.appendChild(el('<div style="display:flex;gap:6px;align-items:center">' +
+        '<svg width="18" height="12" viewBox="0 0 18 12" fill="#1e3a4a"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.35"/></svg>' +
+        '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="#1e3a4a" stroke-width="1.5"><path d="M1 4.5C3 2.5 5.3 1.5 8 1.5s5 1 7 3" stroke-linecap="round"/><path d="M3.5 7C4.8 5.9 6.3 5.3 8 5.3s3.2.6 4.5 1.7" stroke-linecap="round"/><circle cx="8" cy="10" r="1.1" fill="#1e3a4a" stroke="none"/></svg>' +
+        '<svg width="26" height="13" viewBox="0 0 26 13" fill="none"><rect x="0.5" y="0.5" width="22" height="12" rx="3" stroke="#1e3a4a" opacity="0.4"/><rect x="2" y="2" width="17" height="9" rx="1.5" fill="#1e3a4a"/><rect x="24" y="4" width="1.5" height="5" rx="0.75" fill="#1e3a4a" opacity="0.4"/></svg>' +
+      '</div>'));
+      phone.appendChild(sb);
+
+      var screen = el('<div class="screen"></div>');
+      var inner = el('<div class="screenInner"></div>');
+      inner.appendChild(buildScreen(state.tab));
+      screen.appendChild(inner);
+      phone.appendChild(screen);
+
+      phone.appendChild(navButtonsMobile(state.tab));
+      stage.appendChild(phone);
+      root.appendChild(stage);
+
+      // scale to fit viewport
+      var fit = function () {
+        var s = Math.min((window.innerHeight - 24) / 852, (window.innerWidth - 24) / 393, 1);
+        phone.style.transform = 'scale(' + s + ')';
+      };
+      fit();
+      mountMobile._fit = fit;
+    }
+
+    function mountDesktop() {
+      var stage = el('<div class="deskstage"></div>');
+      var shell = el('<div class="deskshell"></div>');
+
+      var side = el('<div class="sidebar"></div>');
+      side.appendChild(el(
+        '<div style="display:flex;align-items:center;gap:11px;padding:0 8px 22px">' +
+          '<div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#F5A623,#2E9E8F);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(245,166,35,0.3)">' + sunGlyph(20) + '</div>' +
+          '<span style="font-size:18px;font-weight:800;color:' + TXT + ';letter-spacing:-0.02em">Sunpath</span>' +
+        '</div>'));
+      var navWrap = el('<div style="display:flex;flex-direction:column;gap:4px"></div>');
+      [['home','Home'],['history','History'],['panels','Panels']].forEach(function (it) {
+        var on = state.tab === it[0];
+        var b = el('<button class="sidebtn' + (on ? ' on' : '') + '"></button>');
+        b.innerHTML = ICONS[it[0]](on ? SOL : '#8A97A0', 22) + it[1];
+        b.addEventListener('click', function () { switchTab(it[0]); });
+        navWrap.appendChild(b);
+      });
+      side.appendChild(navWrap);
+      side.appendChild(el('<div style="flex:1"></div>'));
+      side.appendChild(el(
+        '<div style="display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #EAEEF0;margin-top:8px">' +
+          '<button data-act="settings-open" aria-label="Open settings" style="width:34px;height:34px;border-radius:10px;border:1px solid #E6EAED;background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(40,80,110,0.06);flex-shrink:0">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6B74" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-linecap="round"/></svg>' +
+          '</button>' +
+          avatarHTML('width:36px;height:36px;font-size:13px') +
+          '<div style="min-width:0"><div style="font-size:14px;font-weight:800;color:' + TXT + ';white-space:nowrap">' + escHtml(userData.name || 'Settings') + '</div>' +
+          '<div style="font-size:12px;color:' + MUT + ';font-weight:600;white-space:nowrap">My home</div></div>' +
+        '</div>'));
+      shell.appendChild(side);
+
+      var content = el('<div class="dcontent"></div>');
+      var inner = el('<div class="dcontent-inner screenInner"></div>');
+      inner.appendChild(buildScreen(state.tab));
+      content.appendChild(inner);
+      shell.appendChild(content);
+
+      stage.appendChild(shell);
+      root.appendChild(stage);
+    }
+
+    // ── Tab switching (remount screen content; re-run count-ups) ────────────
+    function switchTab(tab) {
+      if (tab === state.tab) return;
+      state.tab = tab;
+      prevLive = null;
+      if (history.replaceState) history.replaceState(null, '', '#' + tab);
+      // Rebuild nav highlight + screen by remounting the shell content.
+      if (state.wide) {
+        var inner = root.querySelector('.dcontent-inner');
+        var sideBtns = root.querySelectorAll('.sidebtn');
+        sideBtns.forEach(function (b, i) {
+          var key = ['home','history','panels'][i];
+          var on = key === tab;
+          b.className = 'sidebtn' + (on ? ' on' : '');
+          b.innerHTML = ICONS[key](on ? SOL : '#8A97A0', 22) + b.textContent.trim();
+        });
+        if (inner) {
+          var fresh = el('<div class="dcontent-inner screenInner"></div>');
+          fresh.appendChild(buildScreen(tab));
+          inner.replaceWith(fresh);
+        }
+      } else {
+        var phone = root.querySelector('.phone');
+        var screen = root.querySelector('.screen');
+        if (screen) {
+          var ni = el('<div class="screenInner"></div>');
+          ni.appendChild(buildScreen(tab));
+          screen.innerHTML = '';
+          screen.appendChild(ni);
+        }
+        var oldNav = root.querySelector('.bottomnav');
+        if (oldNav && phone) phone.replaceChild(navButtonsMobile(tab), oldNav);
+      }
+      applyData(true);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  APPLY DATA TO MOUNTED DOM
+    // ════════════════════════════════════════════════════════════════════════
+    function applyData(fromMount) {
+      applyLive(fromMount);
+      applyChart();
+      applyStatus();
+    }
+
+    function renderShell() {
+      mountShell();
+    }
+
+    function applyChart() {
+      var cc = findChartCard();
+      if (cc) { cc._renderChart(); cc._updateSummary(); }
+    }
+    function findChartCard() {
+      // The chart card is the one carrying _renderChart.
+      var cards = root.querySelectorAll('.card');
+      for (var i = 0; i < cards.length; i++) if (cards[i]._renderChart) return cards[i];
+      return null;
+    }
+
+    // Subtle "Unable to update data" toast (created lazily, toggled on/off).
+    function showToast(msg, on) {
+      var t = document.getElementById('netToast');
+      if (on) {
+        if (!t) { t = el('<div id="netToast" class="toast"></div>'); document.body.appendChild(t); }
+        t.textContent = msg; t.classList.add('show');
+      } else if (t) {
+        t.classList.remove('show');
+      }
+    }
+
+    function setLiveError(on) {
+      var badges = root.querySelectorAll('#liveErr');
+      badges.forEach(function (b) {
+        if (on) {
+          b.style.display = 'inline-flex';
+          b.innerHTML = '<span class="errbadge"><span class="edot"></span>Offline</span>';
+        } else {
+          b.style.display = 'none';
+          b.innerHTML = '';
+        }
+      });
+      // Dim affected cards (preserve last-known data) + surface a toast.
+      var cards = root.querySelectorAll('.livecard');
+      cards.forEach(function (c) { c.classList.toggle('state-error', !!on); });
+      showToast('Unable to update data', !!on);
+    }
+
+    function applyLive(fromMount) {
+      if (state.tab !== 'home') return;
+      if (state.liveError && !state.live) { setLiveError(true); return; }
+      setLiveError(state.liveError);
+
+      var d = state.live;
+      if (!d) return;
+      var from = (fromMount || !prevLive) ? { solarKw: 0, homeKw: 0, gridKw: 0, solarPct: 0, gridPct: 0 } : prevLive;
+
+      // Flow values — data-diff: only animate fields that changed.
+      var sv = root.querySelector('#flowSolarVal');
+      var hv = root.querySelector('#flowHomeVal');
+      var gv = root.querySelector('#flowGridVal');
+      if (sv && (fromMount || from.solarKw !== d.solarKw)) animateNum(sv, from.solarKw, d.solarKw, { decimals: 1, suffix: ' kW' });
+      if (hv && (fromMount || from.homeKw !== d.homeKw)) animateNum(hv, from.homeKw, d.homeKw, { decimals: 1, suffix: ' kW' });
+      if (gv && (fromMount || from.gridKw !== d.gridKw)) animateNum(gv, from.gridKw, d.gridKw, { decimals: 1, suffix: ' kW' });
+
+      // Power mix bars.
+      var sBar = root.querySelector('#pmSolarBar'), sPct = root.querySelector('#pmSolarPct');
+      var gBar = root.querySelector('#pmGridBar'), gPct = root.querySelector('#pmGridPct');
+      if (sBar && (fromMount || from.solarPct !== d.solarPct)) setBar(sBar, sPct, d.solarPct);
+      if (gBar && (fromMount || from.gridPct !== d.gridPct)) setBar(gBar, gPct, d.gridPct);
+
+      // Desktop highlight big number.
+      var big = root.querySelector('#pmBig');
+      if (big && (fromMount || from.solarPct !== d.solarPct)) animateNum(big, from.solarPct, d.solarPct, { decimals: 0 });
+
+      // Update flow headline based on state.
+      var headline = "Solar is powering your home";
+      if (d.solarKw <= 0) {
+        headline = "The grid is powering your home";
+      } else if (d.net_p < -0.05) {
+        headline = "Solar is powering your home and the grid";
+      } else if (d.net_p > 0.05) {
+        headline = "Solar and the grid are powering your home";
+      } else {
+        headline = "Solar is powering your home";
+      }
+      var hls = root.querySelectorAll('.flowHeadline');
+      hls.forEach(function (el) { el.textContent = headline; });
+
+      // Update grid label beneath the kW display.
+      var gridLabelText = "Grid";
+      if (d.net_p < -0.05) {
+        gridLabelText = "Exporting";
+      } else if (d.net_p > 0.05) {
+        gridLabelText = "Importing";
+      }
+      var gridLabels = root.querySelectorAll('#flowGridLabel');
+      gridLabels.forEach(function (el) { el.textContent = gridLabelText; });
+
+      // Update flow line animation classes and arrow directions.
+      var solarLines = root.querySelectorAll('#flowlineSolar');
+      var gridLines = root.querySelectorAll('#flowlineGrid');
+      var gridArrows = root.querySelectorAll('#flowGridArrow');
+      var solarArrows = root.querySelectorAll('#flowSolarArrow');
+      var sunNode = root.querySelector('#flowSunNode');
+
+      if (d.solarKw <= 0) {
+        solarLines.forEach(function (el) {
+          el.setAttribute('class', 'flowline flowline-none');
+          el.setAttribute('stroke', MUT);
+        });
+        solarArrows.forEach(function (el) {
+          el.style.display = 'none';
+        });
+        if (sunNode) {
+          sunNode.style.opacity = '0.3';
+        }
+      } else {
+        solarLines.forEach(function (el) {
+          el.setAttribute('stroke', SOL);
+        });
+        solarArrows.forEach(function (el) {
+          el.style.display = 'block';
+          el.setAttribute('fill', SOL);
+        });
+        if (sunNode) {
+          sunNode.style.opacity = '1.0';
+        }
+      }
+
+      if (d.net_p < -0.05) { // exporting
+        if (d.solarKw > 0) {
+          solarLines.forEach(function (el) { el.setAttribute('class', 'flowline flowline-rev'); });
+        }
+        gridLines.forEach(function (el) { el.setAttribute('class', 'flowline grid flowline-rev'); });
+        gridArrows.forEach(function (el) {
+          el.setAttribute('points', '240,52 252,58 240,64');
+          el.setAttribute('fill', GRD);
+          el.style.display = 'block';
+        });
+      } else if (d.net_p > 0.05) { // importing
+        if (d.solarKw > 0) {
+          solarLines.forEach(function (el) { el.setAttribute('class', 'flowline flowline-fwd'); });
+        }
+        gridLines.forEach(function (el) { el.setAttribute('class', 'flowline grid flowline-fwd'); });
+        gridArrows.forEach(function (el) {
+          el.setAttribute('points', '209,52 197,58 209,64');
+          el.setAttribute('fill', GRD);
+          el.style.display = 'block';
+        });
+      } else { // no grid exchange
+        if (d.solarKw > 0) {
+          solarLines.forEach(function (el) { el.setAttribute('class', 'flowline flowline-fwd'); });
+        }
+        gridLines.forEach(function (el) { el.setAttribute('class', 'flowline grid flowline-none'); });
+        gridArrows.forEach(function (el) { el.style.display = 'none'; });
+      }
+
+      // Dim grid node circles/icons if exporting or no grid exchange.
+      var gridOuters = root.querySelectorAll('#flowGridOuter');
+      var gridInners = root.querySelectorAll('#flowGridInner');
+      var gridIcons = root.querySelectorAll('#flowGridIcon');
+      var isDimmed = d.net_p < -0.05 || Math.abs(d.net_p) <= 0.05;
+
+      gridOuters.forEach(function (el) {
+        el.setAttribute('fill', isDimmed ? MUT : GRD);
+        el.setAttribute('opacity', isDimmed ? '0.05' : '0.1');
+      });
+      gridInners.forEach(function (el) {
+        el.setAttribute('fill', isDimmed ? '#E4EBEE' : GRD);
+      });
+      gridIcons.forEach(function (el) {
+        el.setAttribute('fill', isDimmed ? MUT : 'white');
+      });
+
+      prevLive = d;
+    }
+
+    function onShellClick(e) {
+      var t = e.target.closest('[data-act]');
+      if (!t) return;
+      var act = t.dataset.act;
+      if (act === 'settings-open') { showSettings(); return; }
+      if (act === 'settings-close') { closeSettings(); return; }
+      if (act === 'settings-save') { saveSettings(); return; }
+    }
+
+    function onShellInput(e) {
+      var t = e.target.closest('[data-act="settings-name"]');
+      if (!t) return;
+      state.settingsDraftName = t.value;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  DATA LOADERS (3-retry, error state, 60s refresh)
+    // ════════════════════════════════════════════════════════════════════════
+    async function loadLive() {
+      try {
+        var j = await fetchRetry('/api/live', 3);
+        var liveReading = (j && j.reading) ? j.reading : j;
+        if (!j.ok || (!liveReading && !j.pv_p && !j.site_load_p && !j.net_p)) {
+          state.liveError = true;
+          applyLive(false);
+          return;
+        }
+        state.live = mapLive(liveReading);
+        state.liveError = false;
+        applyLive(false);
+      } catch (e) {
+        state.liveError = true;
+        applyLive(false);
+      }
+    }
+
+    async function loadLifetime() {
+      try {
+        var j = await fetchRetry('/api/lifetime', 3);
+        state.lifetimeKwh = (j && j.ok && j.lifetime_kwh != null) ? Number(j.lifetime_kwh) : state.lifetimeKwh;
+      } catch (e) { /* keep last known */ }
+    }
+
+    async function loadHistory() {
+      try {
+        var j = await fetchRetry('/api/history?days=90', 3);
+        state.history = (j && j.ok && Array.isArray(j.history)) ? j.history : state.history;
+      } catch (e) { /* keep last known */ }
+    }
+
+    async function loadHistoryFull() {
+      try {
+        var j = await fetchRetry('/api/history?days=730', 3);
+        if (j && j.ok && Array.isArray(j.history)) {
+          state.historyFull = j.history; state.historyFullError = false;
+        } else { state.historyFullError = true; }
+      } catch (e) { state.historyFullError = true; }
+      if (state.tab === 'history') refreshHistoryScreen();
+    }
+
+    // Per-inverter telemetry for the Panels heat-map. On error / empty payload,
+    // show a "Retrying..." indicator and re-attempt - never crash the grid.
+    var invRetryTimer = null;
+    function scheduleInvRetry() {
+      if (invRetryTimer) return;
+      invRetryTimer = setTimeout(function () {
+        invRetryTimer = null;
+        if (state.tab === 'panels') loadInverters();
+      }, 5000);
+    }
+    async function loadInverters() {
+      try {
+        var j = await fetchRetry('/api/inverters', 3);
+        var list = (j && j.ok && Array.isArray(j.inverters)) ? j.inverters : [];
+        state.inverters = list;
+        state.invLoaded = true;
+        if (list.length === 0) { state.invRetrying = true; scheduleInvRetry(); }
+        else {
+          state.invRetrying = false;
+          // First data after an automatically opened setup screen: build the map.
+          if (panel.autoSetup && panel.editing && !loadValidLayout()) {
+            panel.layout = autoLayout(list);
+            saveLayoutLS(panel.layout);
+            panel.editing = false; panel.editBuf = null; panel.autoSetup = false;
+          }
+        }
+      } catch (e) {
+        state.invRetrying = true;   // keep last known inverters; show retry badge
+        scheduleInvRetry();
+      }
+      applyPanels();
+    }
+
+    function applyPanels() {
+      if (state.tab !== 'panels' || !panel._container) return;
+      if (panel.editing) return;   // live data is irrelevant to the editor; don't disturb it
+      renderPanels();
+    }
+    async function refreshAll() {
+      await Promise.all([loadLive(), loadLifetime(), loadHistory()]);
+      applyChart();
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  RESPONSIVE SWITCH (rAF + 100ms throttle + ResizeObserver)
+    // ════════════════════════════════════════════════════════════════════════
+    function evalWide() {
+      var nw = WIDE_MQ.matches;
+      if (nw !== state.wide) {
+        state.wide = nw;
+        mountShell();
+      } else if (!nw && mountMobile._fit) {
+        mountMobile._fit();
+      }
+    }
+    // Primary responsive trigger: matchMedia breakpoint listener.
+    try {
+      WIDE_MQ.addEventListener('change', evalWide);
+    } catch (_) {
+      WIDE_MQ.addListener(evalWide);   // Safari < 14 fallback
+    }
+    var throttleT = null;
+    function onResize() {
+      if (throttleT) return;
+      throttleT = setTimeout(function () {
+        throttleT = null;
+        requestAnimationFrame(evalWide);
+      }, 100);
+    }
+
+    // ── Boot ────────────────────────────────────────────────────────────────
+    mountShell();
+    // Re-evaluate breakpoint after the container settles (Pitfall #3).
+    requestAnimationFrame(evalWide);
+    setTimeout(evalWide, 200);
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(onResize);
+      ro.observe(document.documentElement);
+    }
+
+    refreshAll();
+    loadHistoryFull();   // 730-day history for History screen year-on-year compare
+    setInterval(loadLive, 60 * 1000);                                  // live every 60s
+    setInterval(function () { loadLifetime(); loadHistory().then(applyChart); }, 60 * 1000);
+    setInterval(loadHistoryFull, 30 * 60 * 1000);                      // full history every 30 min
+    setInterval(function () { if (state.tab === 'panels') loadInverters(); }, 60 * 1000);
+    setInterval(applyStatus, 60000);                                   // clock every 60s
+    setInterval(loadWeather, 15 * 60 * 1000);                          // weather every 15m
+    setInterval(loadPeak, 5 * 60 * 1000);                              // peak every 5m
+
+    loadWeather();                                                     // initial weather load
+    loadPeak();                                                        // initial peak load
+
+    // Cross-tab sync: refresh the heat-map if the layout is edited in another tab.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== P_LKEY) return;
+      if (panel.editing) return;   // don't clobber an in-progress edit
+      panel.layout = loadValidLayout();
+      panel.sel = null;
+      applyPanels();
+    });
+
+    function initChartTooltip() {
+      var tooltip = document.getElementById('chart-tooltip');
+      if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'chart-tooltip';
+        document.body.appendChild(tooltip);
+      }
+    }
+
+    function showTooltipForBar(bar, pageX, pageY) {
+      initChartTooltip();
+      var tooltip = document.getElementById('chart-tooltip');
+      if (!tooltip) return;
+
+      var dateFormatted = bar.getAttribute('data-date') || 'N/A';
+      var solarVal = bar.getAttribute('data-solar');
+      var homeVal = bar.getAttribute('data-home');
+
+      var solarText = (solarVal !== null && solarVal !== '') ? Number(solarVal).toFixed(2) + ' kWh' : 'N/A';
+      var homeText = (homeVal !== null && homeVal !== '') ? Number(homeVal).toFixed(2) + ' kWh' : 'N/A';
+
+      tooltip.innerHTML = 
+        '<div style="font-weight:700;margin-bottom:4px;color:#A5B4FC;">' + dateFormatted + '</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;"><span>Solar:</span><span style="font-weight:700;color:#F5A623;">' + solarText + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;"><span>Home:</span><span style="font-weight:700;color:#4BA3C7;">' + homeText + '</span></div>';
+
+      tooltip.style.display = 'block';
+      positionTooltip(pageX, pageY);
+    }
+
+    function positionTooltip(pageX, pageY) {
+      var tooltip = document.getElementById('chart-tooltip');
+      if (!tooltip || tooltip.style.display === 'none') return;
+
+      var offset = 12;
+      var x = pageX + offset;
+      var y = pageY + offset;
+
+      var tooltipWidth = tooltip.offsetWidth;
+      var tooltipHeight = tooltip.offsetHeight;
+
+      var docWidth = document.documentElement.clientWidth;
+      var docHeight = document.documentElement.clientHeight;
+      var scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+      var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+
+      if (x + tooltipWidth > scrollX + docWidth) {
+        x = pageX - tooltipWidth - offset;
+      }
+      if (y + tooltipHeight > scrollY + docHeight) {
+        y = pageY - tooltipHeight - offset;
+      }
+      if (x < scrollX) {
+        x = scrollX + offset;
+      }
+      if (y < scrollY) {
+        y = scrollY + offset;
+      }
+
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      var tooltip = document.getElementById('chart-tooltip');
+      if (tooltip) {
+        tooltip.style.display = 'none';
+      }
+    }
+
+    document.addEventListener('mouseover', function (e) {
+      var bar = e.target.closest('.chart-bar');
+      if (bar) {
+        showTooltipForBar(bar, e.pageX, e.pageY);
+      }
+    });
+
+    document.addEventListener('mousemove', function (e) {
+      var bar = e.target.closest('.chart-bar');
+      if (bar) {
+        positionTooltip(e.pageX, e.pageY);
+      }
+    });
+
+    document.addEventListener('mouseout', function (e) {
+      var bar = e.target.closest('.chart-bar');
+      if (bar) {
+        hideTooltip();
+      }
+    });
+
+    document.addEventListener('touchstart', function (e) {
+      var bar = e.target.closest('.chart-bar');
+      if (bar) {
+        e.preventDefault();
+        var touch = e.touches[0];
+        showTooltipForBar(bar, touch.pageX, touch.pageY);
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchmove', function (e) {
+      var bar = e.target.closest('.chart-bar');
+      if (bar) {
+        var touch = e.touches[0];
+        var currentEl = document.elementFromPoint(touch.clientX, touch.clientY);
+        var currentBar = currentEl ? currentEl.closest('.chart-bar') : null;
+        if (currentBar) {
+          showTooltipForBar(currentBar, touch.pageX, touch.pageY);
+        } else {
+          hideTooltip();
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+      hideTooltip();
+    });
+    document.addEventListener('touchcancel', function (e) {
+      hideTooltip();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js');
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

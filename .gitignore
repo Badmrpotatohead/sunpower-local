@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+desktop-widget/dist/
+win11-widget/**/bin/
+win11-widget/**/obj/
+win11-widget/.vs/
+*.user
+*.suo
+*.msix
+*.msixupload
+*.appx
+AppPackages/
+
+# Your settings and your data never go in the repository
+.env
+.env.*
+!.env.example
+server/data/
+server/data-demo/
+server/logs/
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+.DS_Store
+Thumbs.db
