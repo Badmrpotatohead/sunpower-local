@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunpath-v2';
+const CACHE_NAME = 'sunpath-v3';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -12,7 +12,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys.map((key) => {
-          if (key === 'sunpath-v1') {
+          if (key === 'sunpath-v1' || key === 'sunpath-v2') {
             return caches.delete(key);
           }
         })

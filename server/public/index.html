@@ -96,6 +96,10 @@
     }
     .progress-track { height: 10px; background: var(--hair); border-radius: 6px; overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; border-radius: 6px; }
+    .support-footer { padding: 22px 16px; text-align: center; font-size: 13px; }
+    .support-footer a { color: var(--mut4); text-underline-offset: 3px; }
+    .support-footer a:hover { color: var(--txt); }
+    .support-footer a:focus-visible { outline: 2px solid var(--hom); outline-offset: 4px; }
 
     /* ── Desktop stage + sidebar shell ───────────────────────────────────── */
     .deskstage {
@@ -1745,10 +1749,15 @@
 
     // ── Build the active screen for a tab ──────────────────────────────────
     function buildScreen(tab) {
-      if (tab === 'home') return state.wide ? buildHomeDesktop() : buildHomeMobile();
-      if (tab === 'panels') return buildPanels(state.wide);
-      if (tab === 'history') return state.wide ? buildHistoryDesktop() : buildHistoryMobile();
-      return buildComingSoon(tab);
+      var content;
+      if (tab === 'home') content = state.wide ? buildHomeDesktop() : buildHomeMobile();
+      else if (tab === 'panels') content = buildPanels(state.wide);
+      else if (tab === 'history') content = state.wide ? buildHistoryDesktop() : buildHistoryMobile();
+      else content = buildComingSoon(tab);
+      var screen = el('<div></div>');
+      screen.appendChild(content);
+      screen.appendChild(el('<footer class="support-footer"><a href="https://github.com/sponsors/Badmrpotatohead" target="_blank" rel="noopener noreferrer" aria-label="Support Sunpath on GitHub Sponsors (opens in a new tab)">Support Sunpath</a></footer>'));
+      return screen;
     }
 
     // ════════════════════════════════════════════════════════════════════════
